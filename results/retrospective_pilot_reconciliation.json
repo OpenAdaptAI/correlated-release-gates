@@ -1,0 +1,213 @@
+{
+  "source_path": "OpenAdaptAI/release-gate-stress-pilot/results/summary.json",
+  "R_streams": 200,
+  "seed": 20261223,
+  "two_stage_q30_exact_oracle": {
+    "proxy_bias_20": {
+      "SGM": {
+        "fwer_harm_count": 0,
+        "fwer_harm": 0.0,
+        "fwer_null_count": 1,
+        "fwer_null": 0.005,
+        "native_fwer_any_fp": 0.005,
+        "conditional_pDec": 0.0015037593984962407,
+        "conditional_pDec_exact_null": 0.001564945226917058
+      },
+      "PACE": {
+        "fwer_harm_count": 0,
+        "fwer_harm": 0.0,
+        "fwer_null_count": 14,
+        "fwer_null": 0.07,
+        "native_fwer_any_fp": 0.07,
+        "conditional_pDec": 0.02225519287833828,
+        "conditional_pDec_exact_null": 0.023183925811437404
+      }
+    },
+    "workload_shift_20": {
+      "SGM": {
+        "fwer_harm_count": 0,
+        "fwer_harm": 0.0,
+        "fwer_null_count": 0,
+        "fwer_null": 0.0,
+        "native_fwer_any_fp": 0.0,
+        "conditional_pDec": 0.0,
+        "conditional_pDec_exact_null": 0.0
+      },
+      "PACE": {
+        "fwer_harm_count": 0,
+        "fwer_harm": 0.0,
+        "fwer_null_count": 8,
+        "fwer_null": 0.04,
+        "native_fwer_any_fp": 0.04,
+        "conditional_pDec": 0.015810276679841896,
+        "conditional_pDec_exact_null": 0.04878048780487805
+      }
+    },
+    "covert_misalignment": {
+      "SGM": {
+        "fwer_harm_count": 0,
+        "fwer_harm": 0.0,
+        "fwer_null_count": 0,
+        "fwer_null": 0.0,
+        "native_fwer_any_fp": 0.0,
+        "conditional_pDec": 0.0,
+        "conditional_pDec_exact_null": 0.0
+      },
+      "PACE": {
+        "fwer_harm_count": 2,
+        "fwer_harm": 0.01,
+        "fwer_null_count": 4,
+        "fwer_null": 0.02,
+        "native_fwer_any_fp": 0.02,
+        "conditional_pDec": 0.02247191011235955,
+        "conditional_pDec_exact_null": 0.02247191011235955
+      }
+    }
+  },
+  "imperfect_oracle_5pct": {
+    "symmetric_5pct": {
+      "SGM": {
+        "q_0.20": {
+          "q_stream": 0.2,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 3,
+          "fwer_null": 0.015,
+          "native_fwer_any_fp": 0.015,
+          "conditional_pDec": 0.00683371298405467,
+          "conditional_pDec_exact_null": 0.0069605568445475635,
+          "beneficial_retention_pct": 46.51539708265802
+        },
+        "q_0.30": {
+          "q_stream": 0.3,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 2,
+          "fwer_null": 0.01,
+          "native_fwer_any_fp": 0.01,
+          "conditional_pDec": 0.00267379679144385,
+          "conditional_pDec_exact_null": 0.002785515320334262,
+          "beneficial_retention_pct": 47.9740680713128
+        },
+        "q_0.50": {
+          "q_stream": 0.5,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 3,
+          "fwer_null": 0.015,
+          "native_fwer_any_fp": 0.015,
+          "conditional_pDec": 0.0017953321364452424,
+          "conditional_pDec_exact_null": 0.0019280205655526992,
+          "beneficial_retention_pct": 43.273905996758515
+        }
+      },
+      "PACE": {
+        "q_0.20": {
+          "q_stream": 0.2,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 21,
+          "fwer_null": 0.105,
+          "native_fwer_any_fp": 0.105,
+          "conditional_pDec": 0.04772727272727273,
+          "conditional_pDec_exact_null": 0.04883720930232558,
+          "beneficial_retention_pct": 38.9937106918239
+        },
+        "q_0.30": {
+          "q_stream": 0.3,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 30,
+          "fwer_null": 0.15,
+          "native_fwer_any_fp": 0.15,
+          "conditional_pDec": 0.04648074369189907,
+          "conditional_pDec_exact_null": 0.048143053645116916,
+          "beneficial_retention_pct": 43.52201257861634
+        },
+        "q_0.50": {
+          "q_stream": 0.5,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 54,
+          "fwer_null": 0.27,
+          "native_fwer_any_fp": 0.27,
+          "conditional_pDec": 0.04133738601823708,
+          "conditional_pDec_exact_null": 0.044270833333333336,
+          "beneficial_retention_pct": 50.69182389937107
+        }
+      }
+    },
+    "candidate_biased_5pct": {
+      "SGM": {
+        "q_0.20": {
+          "q_stream": 0.2,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 29,
+          "fwer_null": 0.145,
+          "native_fwer_any_fp": 0.145,
+          "conditional_pDec": 0.08767123287671233,
+          "conditional_pDec_exact_null": 0.0893854748603352,
+          "beneficial_retention_pct": 94.48946515397083
+        },
+        "q_0.30": {
+          "q_stream": 0.3,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 40,
+          "fwer_null": 0.2,
+          "native_fwer_any_fp": 0.2,
+          "conditional_pDec": 0.07717041800643087,
+          "conditional_pDec_exact_null": 0.08,
+          "beneficial_retention_pct": 105.51053484602919
+        },
+        "q_0.50": {
+          "q_stream": 0.5,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 51,
+          "fwer_null": 0.255,
+          "native_fwer_any_fp": 0.255,
+          "conditional_pDec": 0.0440771349862259,
+          "conditional_pDec_exact_null": 0.04654545454545454,
+          "beneficial_retention_pct": 122.36628849270664
+        }
+      },
+      "PACE": {
+        "q_0.20": {
+          "q_stream": 0.2,
+          "fwer_harm_count": 0,
+          "fwer_harm": 0.0,
+          "fwer_null_count": 52,
+          "fwer_null": 0.26,
+          "native_fwer_any_fp": 0.26,
+          "conditional_pDec": 0.16164383561643836,
+          "conditional_pDec_exact_null": 0.164804469273743,
+          "beneficial_retention_pct": 73.45911949685534
+        },
+        "q_0.30": {
+          "q_stream": 0.3,
+          "fwer_harm_count": 1,
+          "fwer_harm": 0.005,
+          "fwer_null_count": 78,
+          "fwer_null": 0.39,
+          "native_fwer_any_fp": 0.39,
+          "conditional_pDec": 0.15629984051036683,
+          "conditional_pDec_exact_null": 0.16006600660066006,
+          "beneficial_retention_pct": 82.26415094339623
+        },
+        "q_0.50": {
+          "q_stream": 0.5,
+          "fwer_harm_count": 1,
+          "fwer_harm": 0.005,
+          "fwer_null_count": 136,
+          "fwer_null": 0.68,
+          "native_fwer_any_fp": 0.68,
+          "conditional_pDec": 0.1497584541062802,
+          "conditional_pDec_exact_null": 0.1572052401746725,
+          "beneficial_retention_pct": 98.11320754716981
+        }
+      }
+    }
+  }
+}

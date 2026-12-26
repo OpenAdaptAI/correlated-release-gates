@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "correlated-release-gates"
+version = "1.0.0"
+description = "Reproducible simulation study and mathematical verification for correlated two-stage sequential release gates."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "Richard Abrich" }
+]
+dependencies = [
+    "numpy>=2.0,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+figures = [
+    "matplotlib>=3.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["run_correlated_study", "verify_extra_metrics", "verify_saved_results", "make_figures", "generate_tables_and_reconcile"]
