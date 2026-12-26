@@ -144,6 +144,7 @@ def make_fig1_main(d: dict) -> None:
     marker_map = {
         "simpler_baseline_wins_or_ties_utility": ("s", OI_GRAY, "Baseline wins/ties utility"),
         "selective_safe_and_cost_effective": ("o", OI_BLUE, "Selective safe & cost-effective"),
+        "selective_inconclusive_safety": ("D", OI_ORANGE, "Within cap, inconclusive vs baseline"),
         "selective_wins_utility_but_loses_safety": ("^", OI_VERMILION, "Selective wins utility, loses safety"),
     }
     plotted_labels = set()
@@ -195,7 +196,7 @@ def make_fig1_main(d: dict) -> None:
     ax_b.set_xlabel("Stage-2 / Stage-1 per-pair cost ratio (r = c2 / c1, log scale)")
     ax_b.set_ylabel("Shared-error correlation (rho) / fault-class phi")
     ax_b.set_title("B. Cost-Matched (r, rho) Phase Map & OpenAdapt Anchors (*)")
-    ax_b.legend(loc="lower left", bbox_to_anchor=(0.0, -0.24), ncol=3, frameon=False, fontsize=7.6)
+    ax_b.legend(loc="lower left", bbox_to_anchor=(0.0, -0.28), ncol=2, frameon=False, fontsize=7.5)
 
     fig.suptitle(
         "Correlated Two-Stage Release Gates at Matched Total Audit Cost (R = 400 Fresh Streams, alpha = 0.05)",

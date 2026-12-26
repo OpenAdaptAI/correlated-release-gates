@@ -13871,7 +13871,7 @@
           "rho": 0.5,
           "q_rand_match": 0.5061084281497207,
           "n_max_reduced_single": 478,
-          "regime_label": "selective_safe_and_cost_effective",
+          "regime_label": "selective_wins_utility_but_loses_safety",
           "single_stage_s1": {
             "streams": 400,
             "fwer_harm_count": 244,
@@ -14322,7 +14322,7 @@
           "rho": 0.75,
           "q_rand_match": 0.5041450766656573,
           "n_max_reduced_single": 476,
-          "regime_label": "selective_safe_and_cost_effective",
+          "regime_label": "selective_wins_utility_but_loses_safety",
           "single_stage_s1": {
             "streams": 400,
             "fwer_harm_count": 256,
@@ -16128,7 +16128,7 @@
           "rho": 0.5,
           "q_rand_match": 0.4057339404259748,
           "n_max_reduced_single": 378,
-          "regime_label": "selective_safe_and_cost_effective",
+          "regime_label": "selective_wins_utility_but_loses_safety",
           "single_stage_s1": {
             "streams": 400,
             "fwer_harm_count": 244,
@@ -18385,7 +18385,7 @@
           "rho": 0.5,
           "q_rand_match": 0.336384294362296,
           "n_max_reduced_single": 310,
-          "regime_label": "selective_safe_and_cost_effective",
+          "regime_label": "selective_wins_utility_but_loses_safety",
           "single_stage_s1": {
             "streams": 400,
             "fwer_harm_count": 244,
@@ -20191,7 +20191,7 @@
           "rho": 0.25,
           "q_rand_match": 0.28415046815003797,
           "n_max_reduced_single": 260,
-          "regime_label": "selective_safe_and_cost_effective",
+          "regime_label": "selective_inconclusive_safety",
           "single_stage_s1": {
             "streams": 400,
             "fwer_harm_count": 266,
@@ -22448,7 +22448,7 @@
           "rho": 0.25,
           "q_rand_match": 0.2636870208707302,
           "n_max_reduced_single": 241,
-          "regime_label": "selective_safe_and_cost_effective",
+          "regime_label": "selective_inconclusive_safety",
           "single_stage_s1": {
             "streams": 400,
             "fwer_harm_count": 266,
@@ -24705,7 +24705,7 @@
           "rho": 0.25,
           "q_rand_match": 0.23905908256615976,
           "n_max_reduced_single": 218,
-          "regime_label": "selective_safe_and_cost_effective",
+          "regime_label": "selective_inconclusive_safety",
           "single_stage_s1": {
             "streams": 400,
             "fwer_harm_count": 266,

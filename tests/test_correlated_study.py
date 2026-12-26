@@ -131,6 +131,88 @@ def test_saved_results_and_flagship_numbers() -> None:
     assert study["block5_empirical_fixtures"]["fixtures_checked"]["ui_readback"]["missed_wrong_counts"]["ui_readback"] == 2
 
 
+def test_classify_block4_regime_requires_affirmative_safety() -> None:
+    win_ben = {"diff_mean": 0.20, "ci95_lo": 0.15, "ci95_hi": 0.25}
+    lose_ben = {"diff_mean": -0.02, "ci95_lo": -0.05, "ci95_hi": 0.01}
+    lower_harm = {"diff_mean": -0.02, "ci95_lo": -0.03, "ci95_hi": -0.01}
+    nonsig_excess_harm = {"diff_mean": 0.010, "ci95_lo": -0.001, "ci95_hi": 0.021}
+    sig_excess_harm = {"diff_mean": 0.040, "ci95_lo": 0.028, "ci95_hi": 0.052}
+
+    # High-FWER cell (31.75% FWER) with non-significant excess harm must NOT be labeled safe
+    high_fwer_cell = {
+        "per_decision_harm": 0.0720,
+        "per_decision_harm_ucb95": 0.0822,
+        "fwer_harm": 0.3175,
+        "fwer_harm_ucb95": 0.3580,
+    }
+    assert (
+        rcs.classify_block4_regime(high_fwer_cell, nonsig_excess_harm, win_ben, lower_harm, win_ben)
+        == "selective_wins_utility_but_loses_safety"
+    )
+
+    # Even if per-decision UCB were <= 0.05, excessive stream FWER UCB still blocks safe label
+    high_fwer_only = {
+        "per_decision_harm": 0.0300,
+        "per_decision_harm_ucb95": 0.0400,
+        "fwer_harm": 0.3175,
+        "fwer_harm_ucb95": 0.3580,
+    }
+    assert (
+        rcs.classify_block4_regime(high_fwer_only, lower_harm, win_ben, lower_harm, win_ben)
+        == "selective_wins_utility_but_loses_safety"
+    )
+
+    # Affirmative absolute safety + no excess harm over baselines -> safe and cost-effective
+    safe_cell = {
+        "per_decision_harm": 0.0250,
+        "per_decision_harm_ucb95": 0.0315,
+        "fwer_harm": 0.1175,
+        "fwer_harm_ucb95": 0.1474,
+    }
+    assert (
+        rcs.classify_block4_regime(safe_cell, lower_harm, win_ben, lower_harm, win_ben)
+        == "selective_safe_and_cost_effective"
+    )
+
+    # Within absolute caps, non-significant excess harm with positive point estimate -> inconclusive
+    assert (
+        rcs.classify_block4_regime(safe_cell, nonsig_excess_harm, win_ben, lower_harm, win_ben)
+        == "selective_inconclusive_safety"
+    )
+
+    # Significantly worse harm than baseline -> loses safety
+    assert (
+        rcs.classify_block4_regime(safe_cell, sig_excess_harm, win_ben, lower_harm, win_ben)
+        == "selective_wins_utility_but_loses_safety"
+    )
+
+    # No utility advantage -> simpler baseline wins or ties
+    assert (
+        rcs.classify_block4_regime(safe_cell, lower_harm, lose_ben, lower_harm, win_ben)
+        == "simpler_baseline_wins_or_ties_utility"
+    )
+
+
+def test_saved_block4_regime_labels_enforce_affirmative_safety() -> None:
+    study = json.loads((WORKSPACE_DIR / "results" / "correlated_study_v2.json").read_text())
+    pg = study["block4_cost_matched"]["phase_grid_cesc_0"]
+    assert pg["2.0"]["0.75"]["regime_label"] == "selective_wins_utility_but_loses_safety"
+    for r_dict in pg.values():
+        for cell in r_dict.values():
+            expected = rcs.classify_block4_regime(
+                sum_sel=cell["selective_fcfs_pace"],
+                diff_harm_vs_rand=cell["paired_sel_minus_rand_pd_harm"],
+                diff_ben_vs_rand=cell["paired_sel_minus_rand_ben"],
+                diff_harm_vs_red=cell["paired_sel_minus_red_pd_harm"],
+                diff_ben_vs_red=cell["paired_sel_minus_red_ben"],
+            )
+            assert cell["regime_label"] == expected
+            if cell["regime_label"] == "selective_safe_and_cost_effective":
+                sel = cell["selective_fcfs_pace"]
+                assert sel["per_decision_harm_ucb95"] <= rcs.ALPHA
+                assert sel["fwer_harm_ucb95"] <= rcs.MAX_IMPLIED_FWER_HARM
+
+
 def test_verify_saved_results_replay() -> None:
     out = vsr.verify_all()
     assert len(out["protocol_sha256"]) == 64

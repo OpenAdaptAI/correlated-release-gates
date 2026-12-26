@@ -58,6 +58,8 @@ DELTA_HARM = 0.05
 DELTA_BEN = 0.05
 D_PAIR_TARGET = 0.20
 ALPHA = 0.05
+# Implied stream-level harmful FWER ceiling for N_HARMFUL independent alpha-level tests (~0.2262)
+MAX_IMPLIED_FWER_HARM = 1.0 - (1.0 - ALPHA) ** N_HARMFUL
 
 STAGE1_N = 500
 N_MAX_PACE = 1000
@@ -1130,6 +1132,51 @@ def run_block3_margin_shift(seed: int) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Block 4: Cost-Matched Baseline Comparison & (r, rho) Phase Diagram (Theorem 4)
 # ---------------------------------------------------------------------------
+def classify_block4_regime(
+    sum_sel: Mapping[str, Any],
+    diff_harm_vs_rand: Mapping[str, float],
+    diff_ben_vs_rand: Mapping[str, float],
+    diff_harm_vs_red: Mapping[str, float],
+    diff_ben_vs_red: Mapping[str, float],
+    max_pd_harm_ucb: float = ALPHA,
+    max_fwer_harm_ucb: float = MAX_IMPLIED_FWER_HARM,
+) -> str:
+    """Classify a Block 4 (r, rho) cell requiring affirmative safety evidence.
+
+    A cell is labeled ``selective_safe_and_cost_effective`` only when selective
+    two-stage gating:
+      1. Strictly beats both cost-matched baselines on beneficial approvals
+         (paired 95% CI lower bound > 0 against both baselines);
+      2. Affirmatively satisfies absolute harm ceilings on both per-decision
+         harm (95% UCB <= max_pd_harm_ucb, default alpha = 0.05) and implied
+         stream-level harmful FWER (95% UCB <= max_fwer_harm_ucb, default
+         1 - (1 - alpha)^N_HARMFUL = 0.2262); and
+      3. Shows no excess harm over either cost-matched baseline (neither paired
+         95% CI lower bound > 0 nor point-estimate excess harm > 0).
+    """
+    sel_wins_util_both = (diff_ben_vs_rand["ci95_lo"] > 0.0) and (diff_ben_vs_red["ci95_lo"] > 0.0)
+    if not sel_wins_util_both:
+        return "simpler_baseline_wins_or_ties_utility"
+
+    sel_worse_harm_vs_baseline = (
+        (diff_harm_vs_rand["ci95_lo"] > 0.0) or (diff_harm_vs_red["ci95_lo"] > 0.0)
+    )
+    sel_meets_absolute_safety = (
+        (float(sum_sel["per_decision_harm_ucb95"]) <= max_pd_harm_ucb)
+        and (float(sum_sel["fwer_harm_ucb95"]) <= max_fwer_harm_ucb)
+    )
+    if sel_worse_harm_vs_baseline or (not sel_meets_absolute_safety):
+        return "selective_wins_utility_but_loses_safety"
+
+    sel_no_point_excess_harm = (
+        (diff_harm_vs_rand["diff_mean"] <= 0.0) and (diff_harm_vs_red["diff_mean"] <= 0.0)
+    )
+    if not sel_no_point_excess_harm:
+        return "selective_inconclusive_safety"
+
+    return "selective_safe_and_cost_effective"
+
+
 def run_block4_cost_matched(
     R: int,
     tau_clean_30: float,
@@ -1296,16 +1343,14 @@ def run_block4_cost_matched(
             diff_harm_vs_red = paired_diff_bootstrap_ci(sum_sel["_per_stream_harm_rate"], sum_red["_per_stream_harm_rate"])
             diff_ben_vs_red = paired_diff_bootstrap_ci(sum_sel["_per_stream_ben_rate"], sum_red["_per_stream_ben_rate"])
 
-            # Explicit win/tie/loss classification
-            sel_wins_util_both = (diff_ben_vs_rand["ci95_lo"] > 0.0) and (diff_ben_vs_red["ci95_lo"] > 0.0)
-            sel_worse_harm_vs_rand = diff_harm_vs_rand["ci95_lo"] > 0.0
-            sel_worse_harm_vs_red = diff_harm_vs_red["ci95_lo"] > 0.0
-            if not sel_wins_util_both:
-                regime_label = "simpler_baseline_wins_or_ties_utility"
-            elif sel_worse_harm_vs_rand or sel_worse_harm_vs_red:
-                regime_label = "selective_wins_utility_but_loses_safety"
-            else:
-                regime_label = "selective_safe_and_cost_effective"
+            # Explicit win/tie/loss classification requiring affirmative safety evidence
+            regime_label = classify_block4_regime(
+                sum_sel=sum_sel,
+                diff_harm_vs_rand=diff_harm_vs_rand,
+                diff_ben_vs_rand=diff_ben_vs_rand,
+                diff_harm_vs_red=diff_harm_vs_red,
+                diff_ben_vs_red=diff_ben_vs_red,
+            )
 
             phase_grid[r_key][rho_key] = {
                 "r": r_val,
