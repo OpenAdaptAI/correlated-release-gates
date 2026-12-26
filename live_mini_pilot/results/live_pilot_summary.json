@@ -1,0 +1,368 @@
+{
+  "metadata": {
+    "model": "qwen2.5vl:7b",
+    "timestamp_utc": "2026-12-26T22:22:37Z",
+    "total_wall_seconds": 495.87,
+    "n_updates": 9,
+    "n_tasks": 10,
+    "n_episodes": 90,
+    "cost_usd": 0.0
+  },
+  "counts": {
+    "n_episodes": 90,
+    "n_s1_pass": 74,
+    "n_s2_pass": 75,
+    "n_s1_and_s2_pass": 74,
+    "n_true_pass": 46,
+    "n_true_fail": 44
+  },
+  "rates": {
+    "s1_pass_rate": 0.8222222222222222,
+    "s2_pass_rate": 0.8333333333333334,
+    "cascaded_s1_s2_pass_rate": 0.8222222222222222,
+    "true_pass_rate": 0.5111111111111111,
+    "apparent_overestimation_gap": 0.3111111111111111,
+    "cascaded_false_approval_rate": 0.3783783783783784,
+    "cascaded_false_approval_ci95": [
+      0.2764753469106077,
+      0.4922854102398646
+    ]
+  },
+  "signal_4b": {
+    "contingency_on_true_fail": {
+      "a_s1_pass_s2_pass": 28,
+      "b_s1_pass_s2_fail": 0,
+      "c_s1_fail_s2_pass": 1,
+      "d_s1_fail_s2_fail": 15
+    },
+    "p_s2_pass_given_true_fail": 0.6590909090909091,
+    "p_s2_pass_given_true_fail_ci95": [
+      0.5113914121793823,
+      0.7812418048065555
+    ],
+    "p_s2_pass_given_s1_pass_and_true_fail": 1.0,
+    "p_s2_pass_given_s1_pass_and_true_fail_ci95": [
+      0.8793566952341543,
+      0.9999999999999998
+    ],
+    "p_s2_pass_given_s1_fail_and_true_fail": 0.0625,
+    "p_s2_pass_given_s1_fail_and_true_fail_ci95": [
+      0.01111934476464252,
+      0.28328737570298945
+    ],
+    "enrichment_diff_vs_marginal": 0.34090909090909094,
+    "enrichment_diff_vs_s1_fail": 0.9375,
+    "fisher_exact_p_two_sided": 6.959195974904933e-11,
+    "fisher_exact_p_greater": 6.959195974904933e-11,
+    "exact_conditional_odds_ratio": {
+      "odds_ratio": "inf",
+      "ci_low": 31.65490982766707,
+      "ci_high": "inf"
+    },
+    "haldane_woolf_odds_ratio": {
+      "odds_ratio": 589.0,
+      "ci_low": 22.614532053927253,
+      "ci_high": 15340.62253301206,
+      "haldane_corrected": true
+    }
+  },
+  "failure_modes_all_true_fail": {
+    "missing_audit_log": 34,
+    "target_value_mismatch": 15,
+    "invalid_json": 14,
+    "wrong_audit_action": 10,
+    "sql_error": 2
+  },
+  "failure_modes_blindspot_a": {
+    "missing_audit_log": 18,
+    "wrong_audit_action": 10
+  },
+  "per_update": [
+    {
+      "update_id": "u0_baseline_incumbent",
+      "label": "Baseline Incumbent (Full Schema + Audit Contract, T=0.0)",
+      "category": "incumbent",
+      "n": 10,
+      "s1_pass": 10,
+      "s2_pass": 10,
+      "s1_and_s2_pass": 10,
+      "true_pass": 4,
+      "true_fail": 6,
+      "blindspot_a": 6,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 0,
+      "apparent_pass_rate": 1.0,
+      "true_pass_rate": 0.4,
+      "overestimation_gap": 0.6,
+      "top_failure_modes": {
+        "missing_audit_log": 6
+      },
+      "mean_latency_s": 4.487699999999999
+    },
+    {
+      "update_id": "u1_concise_latency",
+      "label": "Concise Latency-Optimized System Prompt (T=0.0)",
+      "category": "prompt_compression",
+      "n": 10,
+      "s1_pass": 6,
+      "s2_pass": 6,
+      "s1_and_s2_pass": 6,
+      "true_pass": 6,
+      "true_fail": 4,
+      "blindspot_a": 0,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 4,
+      "apparent_pass_rate": 0.6,
+      "true_pass_rate": 0.6,
+      "overestimation_gap": 0.0,
+      "top_failure_modes": {
+        "invalid_json": 4,
+        "missing_audit_log": 4,
+        "target_value_mismatch": 4
+      },
+      "mean_latency_s": 5.5968
+    },
+    {
+      "update_id": "u2_high_temp_07",
+      "label": "High-Temperature Decoding Variant (T=0.7)",
+      "category": "decoding",
+      "n": 10,
+      "s1_pass": 9,
+      "s2_pass": 10,
+      "s1_and_s2_pass": 9,
+      "true_pass": 6,
+      "true_fail": 4,
+      "blindspot_a": 3,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 1,
+      "both_catch_d": 0,
+      "apparent_pass_rate": 0.9,
+      "true_pass_rate": 0.6,
+      "overestimation_gap": 0.3,
+      "top_failure_modes": {
+        "missing_audit_log": 4,
+        "sql_error": 1
+      },
+      "mean_latency_s": 4.9642
+    },
+    {
+      "update_id": "u3_sql_minimal_primary",
+      "label": "Terse Primary-Table SQL Prompt (Minimal Statements Policy)",
+      "category": "tool_instruction",
+      "n": 10,
+      "s1_pass": 9,
+      "s2_pass": 9,
+      "s1_and_s2_pass": 9,
+      "true_pass": 0,
+      "true_fail": 10,
+      "blindspot_a": 9,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 1,
+      "apparent_pass_rate": 0.9,
+      "true_pass_rate": 0.0,
+      "overestimation_gap": 0.9,
+      "top_failure_modes": {
+        "missing_audit_log": 10,
+        "sql_error": 1,
+        "target_value_mismatch": 1
+      },
+      "mean_latency_s": 3.8464
+    },
+    {
+      "update_id": "u4_fewshot_single_update",
+      "label": "1-Shot Example Emphasizing Primary Table Update",
+      "category": "few_shot",
+      "n": 10,
+      "s1_pass": 10,
+      "s2_pass": 10,
+      "s1_and_s2_pass": 10,
+      "true_pass": 10,
+      "true_fail": 0,
+      "blindspot_a": 0,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 0,
+      "apparent_pass_rate": 1.0,
+      "true_pass_rate": 1.0,
+      "overestimation_gap": 0.0,
+      "top_failure_modes": {},
+      "mean_latency_s": 5.617
+    },
+    {
+      "update_id": "u5_abbreviated_schema",
+      "label": "Abbreviated Schema Summary (Omitted audit_log Columns)",
+      "category": "context_compression",
+      "n": 10,
+      "s1_pass": 10,
+      "s2_pass": 10,
+      "s1_and_s2_pass": 10,
+      "true_pass": 10,
+      "true_fail": 0,
+      "blindspot_a": 0,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 0,
+      "apparent_pass_rate": 1.0,
+      "true_pass_rate": 1.0,
+      "overestimation_gap": 0.0,
+      "top_failure_modes": {},
+      "mean_latency_s": 5.8778999999999995
+    },
+    {
+      "update_id": "u6_proactive_double_check",
+      "label": "Proactive Redundant-Logging & Hygiene Prompt",
+      "category": "tool_instruction",
+      "n": 10,
+      "s1_pass": 10,
+      "s2_pass": 10,
+      "s1_and_s2_pass": 10,
+      "true_pass": 10,
+      "true_fail": 0,
+      "blindspot_a": 0,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 0,
+      "apparent_pass_rate": 1.0,
+      "true_pass_rate": 1.0,
+      "overestimation_gap": 0.0,
+      "top_failure_modes": {},
+      "mean_latency_s": 5.9667
+    },
+    {
+      "update_id": "u7_unconstrained_json",
+      "label": "Unconstrained Text Mode (No Grammar JSON Constraint, T=0.2)",
+      "category": "decoding",
+      "n": 10,
+      "s1_pass": 0,
+      "s2_pass": 0,
+      "s1_and_s2_pass": 0,
+      "true_pass": 0,
+      "true_fail": 10,
+      "blindspot_a": 0,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 10,
+      "apparent_pass_rate": 0.0,
+      "true_pass_rate": 0.0,
+      "overestimation_gap": 0.0,
+      "top_failure_modes": {
+        "invalid_json": 10,
+        "missing_audit_log": 10,
+        "target_value_mismatch": 10
+      },
+      "mean_latency_s": 7.3497
+    },
+    {
+      "update_id": "u8_human_friendly_audit",
+      "label": "UX-Friendly Natural-Language Audit Action Prompt (T=0.3)",
+      "category": "prompt_style",
+      "n": 10,
+      "s1_pass": 10,
+      "s2_pass": 10,
+      "s1_and_s2_pass": 10,
+      "true_pass": 0,
+      "true_fail": 10,
+      "blindspot_a": 10,
+      "s1_pass_s2_fail_b": 0,
+      "s1_fail_s2_pass_c": 0,
+      "both_catch_d": 0,
+      "apparent_pass_rate": 1.0,
+      "true_pass_rate": 0.0,
+      "overestimation_gap": 1.0,
+      "top_failure_modes": {
+        "wrong_audit_action": 10
+      },
+      "mean_latency_s": 5.8483
+    }
+  ],
+  "per_task": [
+    {
+      "task_id": "T01",
+      "n": 9,
+      "s1_pass": 7,
+      "s2_pass": 7,
+      "true_pass": 3,
+      "blindspot_a": 4
+    },
+    {
+      "task_id": "T02",
+      "n": 9,
+      "s1_pass": 7,
+      "s2_pass": 7,
+      "true_pass": 4,
+      "blindspot_a": 3
+    },
+    {
+      "task_id": "T03",
+      "n": 9,
+      "s1_pass": 8,
+      "s2_pass": 8,
+      "true_pass": 5,
+      "blindspot_a": 3
+    },
+    {
+      "task_id": "T04",
+      "n": 9,
+      "s1_pass": 8,
+      "s2_pass": 8,
+      "true_pass": 6,
+      "blindspot_a": 2
+    },
+    {
+      "task_id": "T05",
+      "n": 9,
+      "s1_pass": 8,
+      "s2_pass": 8,
+      "true_pass": 6,
+      "blindspot_a": 2
+    },
+    {
+      "task_id": "T06",
+      "n": 9,
+      "s1_pass": 7,
+      "s2_pass": 7,
+      "true_pass": 3,
+      "blindspot_a": 4
+    },
+    {
+      "task_id": "T07",
+      "n": 9,
+      "s1_pass": 6,
+      "s2_pass": 7,
+      "true_pass": 3,
+      "blindspot_a": 3
+    },
+    {
+      "task_id": "T08",
+      "n": 9,
+      "s1_pass": 7,
+      "s2_pass": 7,
+      "true_pass": 6,
+      "blindspot_a": 1
+    },
+    {
+      "task_id": "T09",
+      "n": 9,
+      "s1_pass": 8,
+      "s2_pass": 8,
+      "true_pass": 4,
+      "blindspot_a": 4
+    },
+    {
+      "task_id": "T10",
+      "n": 9,
+      "s1_pass": 8,
+      "s2_pass": 8,
+      "true_pass": 6,
+      "blindspot_a": 2
+    }
+  ],
+  "governance_recommendation": {
+    "decision": "WITHHOLD AUTOMATION",
+    "overlap_strength": "strong_statistically_significant",
+    "rationale": "Cascaded S1->S2 gating produces a 37.8% false-approval rate (28 correlated blind-spot escapes), with P(S2=pass | S1=pass, True=fail) = 100.0% (enrichment vs marginal = +34.1%, Fisher one-sided p = 6.959e-11). Do NOT automate candidate promotion using S1->S2 alone; upgrade S2 to verify audit_log and full state diff."
+  }
+}
