@@ -1,6 +1,6 @@
 # Companion Statistical Protocol: When Two Automated Checks Miss the Same Agent Errors
 
-This protocol accompanies the BlueDot Impact Seed Grant technical memo and will be posted before submission at [`OpenAdaptAI/correlated-release-gates`](https://github.com/OpenAdaptAI/correlated-release-gates). It specifies all notation, statistical estimators, power calculations, sampling partitions, joint-error replay validation criteria, exploratory operating-zone cutoffs, itemized compute lines, and completed simulation baselines.
+This protocol accompanies the BlueDot Impact Seed Grant technical memo. Posted at https://github.com/OpenAdaptAI/correlated-release-gates/blob/main/protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md. It specifies all notation, statistical estimators, power calculations, sampling partitions, joint-error replay validation criteria, exploratory operating-zone cutoffs, itemized compute lines, and completed simulation baselines.
 
 ## Notation Key
 
@@ -127,14 +127,14 @@ The core Month 3 cohort evaluates **160 candidate updates** (80 per domain: 50 o
 
 **Sole scientific continuation gate (Signal 4(b)).** Month 3 continues to Months 4 to 6 ONLY if **BOTH** of the following hold on ordinary (natural) updates (deliberate fault injections never count):
 
-1. **Primary overlap gate (Signal 4(b), mandatory):** Across truly failed candidate tasks (`Y_cand^true = 0`) in the cross-fitted ordinary naturally degraded cohort (tested across the pre-specified realistic Stage-1/Stage-2 pairs, family-wise adjusted across primary pairs), conditional Stage-2 false-pass enrichment `e_overlap = P(Y_cand^(2) = 1 given Y_cand^(1) = 1, Y_cand^true = 0) - P(Y_cand^(2) = 1 given Y_cand^true = 0)` satisfies **`e_overlap >= 5.0` percentage points AND one-sided 95% LCB `> 0`** (equivalently odds ratio `OR_overlap > 1` with 95% LCB `> 1`), using update-clustered bootstrap and influence-function SEs.
+1. **Primary overlap gate (Signal 4(b), mandatory):** Across truly failed candidate tasks (`Y_cand^true = 0`) in the cross-fitted ordinary naturally degraded cohort (tested across the pre-specified realistic Stage-1/Stage-2 pairs, family-wise adjusted across primary pairs), conditional Stage-2 false-pass enrichment `e_overlap = P(Y_cand^(2) = 1 given Y_cand^(1) = 1, Y_cand^true = 0) - P(Y_cand^(2) = 1 given Y_cand^true = 0)` satisfies **`e_overlap >= 5.0` percentage points AND one-sided 95% LCB `> 0`** (equivalently odds ratio `OR_overlap > 1` with 95% LCB `> 1`), using update-clustered bootstrap and influence-function SEs. Signal 4(b) must also hold when restricted to failed tasks where the agent's tool actions actually executed (excluding output-format and parser crashes).
 2. **Preliminary replay check:** The Pool A1-fitted simulator passes the directional replay screen on fresh disjoint Pool B1 tasks (or one Pool B2 recalibration recheck) in Section 4.1.
 
 **Secondary/descriptive diagnostics (never govern continuation).** Proxy inflation, workload shift, excess covert policy violations above the shared incumbent, and error-in-variables-corrected update-level `r_hat` are logged strictly as descriptive diagnostics. Month 3 can **never** continue on workload shift, proxy inflation, or violations alone if Signal 4(b) shared blind spots are absent.
 
 | Signal and Role | Quantity and Threshold | Analysis Population | Uncertainty Method |
 |---|---|---|---|
-| **Primary Gate: Signal 4(b) task-level blind-spot overlap** | `e_overlap >= 5.0` pp AND one-sided 95% LCB `> 0` (also report `OR_overlap` and 95% CI) | Cross-fitted naturally degraded ordinary cohort (`M_harm >= 80`), truly failed tasks `Y_cand^true = 0` (~8,000 tasks) | Update-clustered bootstrap and influence-function SE |
+| **Primary Gate: Signal 4(b) task-level blind-spot overlap** | `e_overlap >= 5.0` pp AND one-sided 95% LCB `> 0` (also report `OR_overlap` and 95% CI); must also hold on executed tool-action failures (excluding format/parser crashes) | Cross-fitted naturally degraded ordinary cohort (`M_harm >= 80`), truly failed tasks `Y_cand^true = 0` (~8,000 tasks) | Update-clustered bootstrap and influence-function SE |
 | **Descriptive: Signal 4(a) update-level bias correlation** | Split-sample / EIV-corrected `r_hat` (never governs continuation) | Cross-fitted naturally degraded ordinary cohort | Update-clustered bootstrap |
 | **Descriptive: Signal 1 Stage-1 proxy inflation** | Cross-fitted `E[D^(1) - D^true]` (`>= 3.0` pp reference) | Cross-fitted naturally degraded ordinary cohort | Two-level update/incumbent bootstrap |
 | **Descriptive: Signal 2 workload shift** | Offline-minus-deployment drop (`>= 3.0` pp reference) | All 140 ordinary updates in shift evaluation | Two-level update/incumbent bootstrap |
@@ -145,7 +145,7 @@ The core Month 3 cohort evaluates **160 candidate updates** (80 per domain: 50 o
 - **Power under direct task-level shared blind spots (`p_1 = 0.15, p_2 = 0.10` on failed tasks):** `99.5%` power at `e_overlap = 7.5` pp and `> 99.9%` at `10.0` pp (`49.3%` right on the `5.0` pp boundary, where `LCB > 0` fires `100%`).
 - **Power under pure update-level Mechanism B (`pi_1 = pi_2 = 0.20, b_bar_1 = 0.15, b_bar_2 = 0.10`, `rho_task = 0`):** Theoretical `e_overlap` equals `4.36` pp at `rho_latent = 0.50` (`32.2%` pass `>= 5.0` pp; `88.3%` pass `LCB > 0`), `6.55` pp at `rho_latent = 0.75` (**`81.8%`** pass full gate), and `8.73` pp at `rho_latent = 1.00` (**`99.4%`** pass full gate).
 
-**Meaning of a negative result (Month 3 stop).** Failing Signal 4(b) across realistic verifier pairs is an informative scientific result showing that shared blind-spot enrichment is smaller than 5 percentage points in tested workloads. On a Month 3 stop, I publish both SQLite environments, the validated adjudicator, all 180 live updates (160 core + 20 frontier) rescored across all four verifier configurations, and all analysis code, and return **all unspent funds (estimated around $17,500)**.
+**Meaning of a negative result (Month 3 stop).** Stopping at Month 3 does not establish overlap >= 5 pp (or replay failed), leaving a clean null dataset; establishing overlap strictly below 5 pp requires a 95% upper confidence bound below 5 pp. On a Month 3 stop, I publish both SQLite environments, the validated adjudicator, all 180 live updates (160 core + 20 frontier) rescored across all four verifier configurations, and all analysis code, and return **all unspent funds (estimated around $17,500)**.
 
 ### 3.5 Workload-Shift Model, Violation Veto, and Strict Seed Partitioning
 
