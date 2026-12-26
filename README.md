@@ -1,18 +1,22 @@
 # Correlated Two-Stage Sequential Release Gates
 
-This repository contains the code, protocol, theory derivations, unit tests, saved outputs, and figures for our December 24, 2026 synthetic simulation study of two-stage sequential release gates under correlated evaluator blind spots.
+This repository contains the simulation code, study protocol, mathematical proofs, unit tests, saved outputs, and figures for our December 24, 2026 synthetic simulation study of two-stage sequential release gates under correlated evaluator blind spots.
 
-The study evaluates a fast Stage-1 proxy screener paired with a slower Stage-2 sequential verifier (PACE-ONS and SGM-CTHS) across 400 independent synthetic streams per cell. It does not run a live large language model or live agent environment.
+**Interactive Phase Diagram Explorer:** [openadaptai.github.io/correlated-release-gates](https://openadaptai.github.io/correlated-release-gates/) (zero-dependency static page generated directly from `results/correlated_study_v2.json` via `python3 src/build_explorer.py`).
 
-**Interactive Phase Diagram Explorer:** [openadaptai.github.io/correlated-release-gates](https://openadaptai.github.io/correlated-release-gates/) (zero-dependency static explorer generated directly from `results/correlated_study_v2.json` via `python3 src/build_explorer.py`).
+## Background
+
+Teams that iteratively update software agents (changing prompts, tool policies, or model weights) need automated checks to decide which candidate updates are safe to ship. Running a thorough automated verifier on every candidate is often too slow or expensive, so release pipelines split verification into two stages: a fast Stage-1 proxy check screens every candidate update, and a slower Stage-2 sequential statistical test evaluates only candidates that pass screening.
+
+This study evaluates two sequential Stage-2 tests: an adaptive Online Newton Step paired betting test (`PACE-ONS`) and a Statistical Gödel Machine with Confirm-Triggered Harmonic Spending (`SGM-CTHS`), across 400 independent synthetic streams per cell (`R = 400`). It is a simulation study and does not run a live large language model (LLM) or live agent environment. Key metrics reported below include stream-level Family-Wise Error Rate (FWER, the probability of approving at least one harmful update in a 25-update stream), per-decision harmful approval rate, 95% Confidence Intervals (CIs), and 95% Upper Confidence Bounds (UCBs).
 
 ## Main finding
 
-Average Stage-2 verifier bias across all candidate updates is not a safe diagnostic when Stage-1 and Stage-2 blind spots overlap.
+Average Stage-2 verifier bias across all candidate updates can mask high harm when Stage-1 and Stage-2 blind spots overlap.
 
-Suppose 80% of harmful updates (`delta = -5` percentage points) are rejected cleanly by Stage 2, while a 20% blind-spot subgroup fools Stage 2 with conditional bias `b_bar_2 = 0.10` (exceeding the `0.05` harm margin). Average marginal Stage-2 bias across all harmful updates stays low at `b_2 = 0.02`. However, when Stage-1 and Stage-2 blind spots have update-level correlation `rho`, Stage-1 screening preferentially routes the exact harmful updates that also fool Stage 2, even when Stage 2 runs on 100% fresh tasks.
+Suppose 80% of harmful updates (`delta = -5` percentage points, or pp) are rejected cleanly by Stage 2, while a 20% blind-spot subgroup fools Stage 2 with conditional bias `b_bar_2 = 0.10` (exceeding the `0.05` harm margin). Average marginal Stage-2 bias across all harmful updates stays low at `b_2 = 0.02`. However, when Stage-1 and Stage-2 blind spots have update-level correlation `rho`, Stage-1 screening filters out easy-to-catch bad updates and preferentially routes the blind-spot updates into Stage 2, even when Stage 2 runs on 100% fresh tasks.
 
-Holding `b_2 = 0.02` fixed and setting Stage-2 task cost to `10x` Stage-1 task cost (`r = c_2 / c_1 = 10`, `R = 400` streams of 25 updates, out-of-regime cutoff `tau_clean = 0.0180`):
+Holding `b_2 = 0.02` fixed and setting Stage-2 task cost to `10x` Stage-1 task cost (`r = c_2 / c_1 = 10`, `R = 400` streams of 25 updates, out-of-regime screening cutoff `tau_clean = 0.0180`):
 
 | Correlation (`rho`) | Selective PACE-ONS Per-Decision Harm | Selective PACE-ONS Harmful FWER | Selective PACE-ONS Beneficial Approval | Approx. Cost-Matched Uniform Random Per-Decision Harm (Beneficial) | Paired Harm Diff Sel minus Unif (95% CI) | Margin-Shifted (`m_0 = 0.05`) Harm / Beneficial |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -25,9 +29,9 @@ Holding `b_2 = 0.02` fixed and setting Stage-2 task cost to `10x` Stage-1 task c
 Key numbers from `results/correlated_study_v2.json` and `results/extra_verification_metrics.json`:
 
 1. Raising `rho` from `0.00` to `1.00` keeps selective PACE-ONS beneficial approvals nearly flat (`61.10%` to `62.00%`) while nearly quadrupling per-decision harmful approvals from `2.50%` to `9.85%` (`3.94x`) and raising stream harmful FWER from `11.75%` to `41.50%`. For SGM-CTHS in Block 4 (`r = 10`), per-decision harm rises from `1.90%` to `8.05%` and stream harmful FWER rises from `9.25%` to `34.50%`, while beneficial approval stays near `51.05%` to `52.10%`.
-2. At `r = 10` and `rho = 1.00`, selective PACE-ONS approves `3.1x` more harmful updates than approximately cost-matched uniform random auditing (`9.85%` vs `3.15%`, paired difference `+6.70` percentage points, 95% CI `[+5.45, +7.85]`; stream harmful FWER `41.50%` vs `14.75%`, paired difference `+26.75` pp, 95% CI `[+21.75, +31.50]`) alongside `3.1x` more beneficial updates (`62.00%` vs `19.95%`). Beneficial-per-harm efficiency does not diverge (`6.29` vs `6.33`, paired 95% CI `[-1.84, +1.37]`). Higher throughput under selective routing brings sharply higher absolute harm whenever blind spots correlate.
+2. At `r = 10` and `rho = 1.00`, selective PACE-ONS approves `3.1x` more harmful updates than approximately cost-matched uniform random auditing (`9.85%` vs `3.15%`, paired difference `+6.70` percentage points, 95% CI `[+5.45, +7.85]`; stream harmful FWER `41.50%` vs `14.75%`, paired difference `+26.75` pp, 95% CI `[+21.75, +31.50]`) alongside `3.1x` more beneficial updates (`62.00%` vs `19.95%`). Beneficial-per-harm efficiency does not diverge (`6.29` vs `6.33`, paired 95% CI `[-1.84, +1.37]`). Under correlated blind spots, selective routing increases both beneficial approvals and harmful approvals in tandem.
 3. In Block 2A (`R = 400`, same 7 audit slots per stream), empirical conditional blind-spot prevalence among Stage-1-selected harmful updates rises from `0.173` at `rho = 0.00` to `0.603` at `rho = 0.50`, `0.780` at `rho = 0.75`, and `1.000` at `rho = 1.00`.
-4. Shifting the betting e-process null by `m_0 = 0.05` brings per-decision harm back down to `0.15%` to `0.55%`, but drops PACE-ONS beneficial approvals from `62.00%` to `2.65%` at `rho = 1.00` while spending `32.9%` more total verification cost because fewer updates stop early. In `theory/THEORY_AND_LITERATURE.md` (Theorem 3), we also construct an exact zero-total-variation binary coupling at worst-case bias `b_max = Delta_harm + delta_ben = 0.10` (`TV < 1e-12`) where no Stage-2-only test can achieve power above `alpha`. Note that the Mechanism B simulation draws have observed disagreement `0.25` vs `0.20` for beneficial updates, so the `2.65%` figure demonstrates finite-sample power collapse of margin-shifted PACE-ONS rather than instantiating the exact zero-TV witness.
+4. Shifting the betting e-process null by `m_0 = 0.05` brings per-decision harm back down to `0.15%` to `0.55%`, but drops PACE-ONS beneficial approvals from `62.00%` to `2.65%` at `rho = 1.00` while spending `32.9%` more total verification cost because fewer updates stop early. In `theory/THEORY_AND_LITERATURE.md` (Theorem 3), we also construct an exact zero-total-variation (zero-TV) binary coupling at worst-case bias `b_max = Delta_harm + delta_ben = 0.10` (`TV < 1e-12`) where no Stage-2-only test can achieve power above `alpha`. Note that the Mechanism B simulation draws have observed disagreement `0.25` vs `0.20` for beneficial updates, so the `2.65%` figure demonstrates a finite-sample loss of power for margin-shifted PACE-ONS rather than instantiating the exact zero-TV witness.
 
 ## Quickstart and reproduction
 
@@ -60,7 +64,7 @@ python3 -m pip install "numpy==2.2.6"
 python3 src/run_correlated_study.py --out /tmp/reproduced_study_v2.json
 ```
 
-Reproduce the extra paired confidence intervals and exact FCFS population convolutions, the theory verification script, or the figures:
+Reproduce the extra paired confidence intervals and exact First-Come, First-Served (FCFS) population convolutions, the theory verification script, or the figures:
 
 ```bash
 python3 src/verify_extra_metrics.py
@@ -108,7 +112,7 @@ Blocks 1 through 4 are fully self-contained synthetic simulations and reproduce 
 
 ### Additional implementation deviations and missing live evidence
 
-- In Block 2B, frozen out-of-regime `tau_clean = 0.0180` caused severe beneficial-approval collapse under 20% to 45% Stage-1 bias (`20.65%` random order, `9.50%` front-loaded for PACE at 20% bias), whereas the unlabeled-quantile sensitivity control recovered `59.60%` (random) and `58.50%` (front-loaded), showing that most of the drop came from a stale threshold rather than ordering alone. That control used full-matrix quantiles rather than causal online quantiles, so it is an optimistic upper bound.
+- In Block 2B, frozen out-of-regime `tau_clean = 0.0180` caused a sharp drop in beneficial approvals under 20% to 45% Stage-1 bias (`20.65%` random order, `9.50%` front-loaded for PACE at 20% bias), whereas the unlabeled-quantile sensitivity control recovered `59.60%` (random) and `58.50%` (front-loaded), showing that most of the drop came from a stale threshold rather than ordering alone. That control used full-matrix quantiles rather than causal online quantiles, so it is an optimistic upper bound.
 - SGM ran with `N_max = 1,000` (rather than `1,200`) in Blocks 2B, 2C, and 4, and with constant `alpha = 0.05` (without CTHS) in Block 3 and the Block 2A-iii task-reuse check.
 - The Mechanism A1 invariance check in `run_correlated_study.py` used identical independent Stage-2 draws across both `rho_task` labels rather than explicitly varying within-task correlation on fresh tasks.
 - The calibrated `q = 0.20` threshold was computed but not swept in the factorial blocks.

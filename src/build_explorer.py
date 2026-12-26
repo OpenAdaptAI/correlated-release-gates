@@ -303,6 +303,58 @@ def build_html(study: Mapping[str, Any]) -> str:
       font-weight: 600;
     }
 
+    /* Background & Glossary Card */
+    .context-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: 16px 24px;
+      align-items: start;
+    }
+
+    .context-prose p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    .context-prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    .context-prose strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .glossary-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .glossary-item {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 4px 10px;
+      align-items: baseline;
+      line-height: 1.45;
+    }
+
+    .glossary-term {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
     /* Cards & Sections */
     .section-block {
       background: var(--surface);
@@ -1089,6 +1141,7 @@ def build_html(study: Mapping[str, Any]) -> str:
 
     /* Responsive */
     @media (max-width: 960px) {
+      .context-grid,
       .phase-workspace,
       .charts-grid,
       .footer-grid {
@@ -1099,6 +1152,10 @@ def build_html(study: Mapping[str, Any]) -> str:
     @media (max-width: 640px) {
       .page {
         padding: 16px 12px 40px;
+      }
+      .glossary-item {
+        grid-template-columns: 1fr;
+        gap: 1px;
       }
       .section-block,
       footer.repro-footer {
@@ -1148,18 +1205,66 @@ def build_html(study: Mapping[str, Any]) -> str:
       </div>
       <h1>Correlated Two-Stage Release Gates: Interactive Phase Diagram</h1>
       <p class="lead">
-        Holding marginal Stage-2 verifier bias low at <strong>b_2 = 0.02</strong>, update-level shared blind spots raise selective two-stage per-decision harmful approvals from <strong>2.50% to 9.85%</strong> (at cost ratio <strong>r = 10</strong>) and drive stream-level harmful FWER to <strong>31.75%</strong> in high-correlation selective regimes (<strong>r = 2.0, rho = 0.75</strong>).
+        Teams updating software agents often screen candidate changes with a fast proxy check before running a slower automated verifier. In this simulation study, average Stage-2 verifier bias stays low at <strong>2%</strong> (<code>b_2 = 0.02</code>), yet shared blind spots between both stages raise selective per-decision harmful approvals from <strong>2.50% to 9.85%</strong> (at cost ratio <strong>r = 10</strong>) and raise stream-level harmful family-wise error rate to <strong>31.75%</strong> at <strong>r = 2.0, rho = 0.75</strong>.
       </p>
     </header>
 
     <main>
+      <!-- Plain-English Background & Glossary -->
+      <section class="section-block" aria-labelledby="background-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="background-heading">Background and How to Read This Page</h2>
+            <p class="section-sub">
+              Plain-English context on two-stage release gates, shared blind spots, and the metrics shown below.
+            </p>
+          </div>
+        </div>
+        <div class="context-grid">
+          <div class="context-prose">
+            <p>
+              <strong>What is a two-stage release gate?</strong> When a team updates an AI agent (its prompt, tool policy, or model weights), running a thorough automated evaluation on every candidate is slow and expensive. Instead, a two-stage pipeline runs a cheap Stage-1 proxy check on every candidate update and sends only candidates that pass screening to a slower Stage-2 sequential statistical test (such as PACE-ONS or SGM-CTHS) to decide whether to ship the update.
+            </p>
+            <p>
+              <strong>Why shared blind spots matter:</strong> A blind spot is a failure class that an automated check misses. Here, 80% of harmful updates are rejected cleanly by Stage 2, while a 20% blind-spot subgroup fools it (conditional bias <code>b_bar_2 = 0.10</code>, keeping average Stage-2 bias across all harmful updates at <code>b_2 = 0.02</code>). When Stage 1 and Stage 2 miss the same failures (<code>rho &gt; 0</code>), Stage 1 filters out easy-to-catch bad updates and routes mostly blind-spot updates into Stage 2, even when Stage 2 tests 100% fresh tasks.
+            </p>
+          </div>
+          <div class="glossary-list" aria-label="Key terms and parameters">
+            <div class="glossary-item">
+              <span class="glossary-term">rho (0 to 1)</span>
+              <span>Shared blind-spot correlation between Stage 1 and Stage 2 across candidate updates (<code>0.00</code> = independent misses; <code>1.00</code> = identical blind spots).</span>
+            </div>
+            <div class="glossary-item">
+              <span class="glossary-term">r = c_2 / c_1</span>
+              <span>Cost ratio: how many times more expensive one Stage-2 task evaluation is than one Stage-1 task evaluation (<code>0.5x</code> to <code>50x</code>).</span>
+            </div>
+            <div class="glossary-item">
+              <span class="glossary-term">FWER</span>
+              <span>Family-Wise Error Rate: fraction of 25-update streams that approve at least one harmful update (capped at <code>22.62%</code>, implied by a <code>5%</code> per-decision limit over 5 harmful updates).</span>
+            </div>
+            <div class="glossary-item">
+              <span class="glossary-term">UCB95</span>
+              <span>95% Upper Confidence Bound: conservative upper limit on the true error rate across 400 simulated streams (<code>R = 400</code>).</span>
+            </div>
+            <div class="glossary-item">
+              <span class="glossary-term">CI</span>
+              <span>95% Confidence Interval: bootstrap uncertainty range around paired differences between selective gating and matched-budget baselines.</span>
+            </div>
+            <div class="glossary-item">
+              <span class="glossary-term">PACE-ONS / SGM</span>
+              <span>Two sequential statistical tests: adaptive Online Newton Step paired betting (PACE-ONS) and Statistical G&ouml;del Machine with Confirm-Triggered Harmonic Spending (SGM-CTHS).</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Block 4 Interactive Phase Diagram -->
       <section class="section-block" aria-labelledby="phase-diagram-heading">
         <div class="section-head">
           <div>
             <h2 id="phase-diagram-heading">1. Cost-Matched Operating Phase Diagram (Block 4)</h2>
             <p class="section-sub">
-              Click any <code>(r, rho)</code> cell or move the sliders to inspect affirmative safety ceilings, matched-budget baselines, and paired bootstrap CIs.
+              Click any <code>(r, rho)</code> cell or move the sliders to compare safety ceilings, matched-budget baselines, and paired bootstrap confidence intervals.
             </p>
           </div>
         </div>
@@ -1223,7 +1328,7 @@ def build_html(study: Mapping[str, Any]) -> str:
           <div>
             <h2 id="curves-heading">2. Correlation Curves and Diagnostic Mechanisms (Blocks 2, 3, and 4)</h2>
             <p class="section-sub">
-              Hover over any data point to compare exact verified harm, FWER, blind-spot enrichment, and margin-shift power collapse.
+              Hover over any data point to inspect exact harm rates, stream FWER, Stage-1 blind-spot enrichment, and margin-shift power loss.
             </p>
           </div>
         </div>
@@ -1249,7 +1354,7 @@ def build_html(study: Mapping[str, Any]) -> str:
               <h3 class="chart-title" id="diag-chart-title">Block 2A: Conditional Blind-Spot Enrichment</h3>
               <div class="seg-group" role="group" aria-label="Diagnostic chart view">
                 <button type="button" class="seg-btn active" data-diag="block2a">Block 2A Enrichment</button>
-                <button type="button" class="seg-btn" data-diag="block3">Block 3 Shift Collapse</button>
+                <button type="button" class="seg-btn" data-diag="block3">Block 3 Margin Shift</button>
               </div>
             </div>
             <div class="svg-host" id="diag-chart-host">
@@ -1909,13 +2014,13 @@ pytest -v</pre>
           document.getElementById("diag-chart-note").textContent =
             "Even on 100% fresh Stage-2 tasks with fixed marginal pi_2 = 20%, Stage-1 selection enriches blind-spot harmful updates from 17.3% (rho=0) to 100.0% (rho=1).";
         } else {
-          document.getElementById("diag-chart-title").textContent = "Block 3: Margin-Shift Power Collapse";
+          document.getElementById("diag-chart-title").textContent = "Block 3: Margin-Shift Power Loss";
           const rows = DATA.block3_margin_shift.sweep;
           const xMin = 0.0, xMax = 0.06;
           function xPx(m0) { return pad.l + ((m0 - xMin) / (xMax - xMin)) * plotW; }
           function yPx(pct) { return pad.t + plotH * (1 - Math.min(100, Math.max(0, pct)) / 100); }
 
-          let svg = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='Block 3 margin shift power collapse'>";
+          let svg = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='Block 3 margin shift power loss'>";
           [0, 20, 40, 60, 80, 100].forEach(function (t) {
             const y = yPx(t);
             svg += "<line x1='" + pad.l + "' y1='" + y.toFixed(1) + "' x2='" + (W - pad.r) + "' y2='" + y.toFixed(1) + "' stroke='#E6E8EE' stroke-width='1'/>";
@@ -1984,7 +2089,7 @@ pytest -v</pre>
           }).join("");
 
           document.getElementById("diag-chart-note").textContent =
-            "Shifting the e-process null by m_0 = 0.05 restores boundary harm control (< 5%), but collapses PACE-ONS beneficial power from 76.55% down to 3.40%.";
+            "Shifting the e-process null by m_0 = 0.05 restores boundary harm control (< 5%), but reduces PACE-ONS beneficial power from 76.55% to 3.40%.";
         }
       }
 
