@@ -30,4 +30,4 @@ testpaths = ["tests"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["run_correlated_study", "verify_extra_metrics", "verify_saved_results", "make_figures", "generate_tables_and_reconcile"]
+py-modules = ["run_correlated_study", "verify_extra_metrics", "verify_saved_results", "make_figures", "generate_tables_and_reconcile", "build_explorer"]

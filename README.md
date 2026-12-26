@@ -4,6 +4,8 @@ This repository contains the code, protocol, theory derivations, unit tests, sav
 
 The study evaluates a fast Stage-1 proxy screener paired with a slower Stage-2 sequential verifier (PACE-ONS and SGM-CTHS) across 400 independent synthetic streams per cell. It does not run a live large language model or live agent environment.
 
+**Interactive Phase Diagram Explorer:** [openadaptai.github.io/correlated-release-gates](https://openadaptai.github.io/correlated-release-gates/) (zero-dependency static explorer generated directly from `results/correlated_study_v2.json` via `python3 src/build_explorer.py`).
+
 ## Main finding
 
 Average Stage-2 verifier bias across all candidate updates is not a safe diagnostic when Stage-1 and Stage-2 blind spots overlap.
@@ -77,6 +79,8 @@ python3 src/make_figures.py
 | `src/verify_saved_results.py` | Fast deterministic verifier executed in GitHub Actions CI. |
 | `src/verify_extra_metrics.py` | Exact FCFS slot-availability convolutions and paired stream-level bootstrap CIs. |
 | `src/make_figures.py` | Reproduces `figures/fig1_main.*` and `figures/fig2_diagnostics.*` from `results/correlated_study_v2.json`. |
+| `src/build_explorer.py` | Generates the zero-dependency interactive explorer `docs/index.html` directly from `results/correlated_study_v2.json` (verified in unit tests). |
+| `docs/index.html` | Live GitHub Pages interactive phase diagram and correlation curve explorer. |
 | `theory/THEORY_AND_LITERATURE.md` | Proofs for Theorems 1 through 4, Proposition 2.1, and literature comparison. |
 | `theory/verify_theory.py` | Standalone numerical verification of all four theorems (`theory/verification_results.json`). |
 | `results/correlated_study_v2.json` | Full saved 400-stream output across all five blocks. |

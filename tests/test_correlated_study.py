@@ -14,6 +14,7 @@ WORKSPACE_DIR = Path(__file__).resolve().parent.parent
 SRC_DIR = WORKSPACE_DIR / "src"
 sys.path.insert(0, str(SRC_DIR))
 
+import build_explorer as be
 import run_correlated_study as rcs
 import verify_saved_results as vsr
 
@@ -217,6 +218,61 @@ def test_verify_saved_results_replay() -> None:
     out = vsr.verify_all()
     assert len(out["protocol_sha256"]) == 64
     assert math.isclose(out["tau_clean_500_30"], 0.018, abs_tol=1e-12)
+
+
+def test_explorer_html_matches_verified_results() -> None:
+    study = json.loads((WORKSPACE_DIR / "results" / "correlated_study_v2.json").read_text(encoding="utf-8"))
+    html_path = WORKSPACE_DIR / "docs" / "index.html"
+    assert html_path.exists(), "docs/index.html missing; run python3 src/build_explorer.py"
+
+    html_text = html_path.read_text(encoding="utf-8")
+    assert "\u2014" not in html_text, "docs/index.html must not contain em-dashes"
+    assert html_text == be.build_html(study), "docs/index.html is out of sync with results/correlated_study_v2.json"
+
+    embedded = be.extract_embedded_data(html_text)
+    assert embedded["metadata"]["protocol_id"] == study["metadata"]["protocol_id"]
+    assert embedded["metadata"]["protocol_sha256"] == study["metadata"]["protocol_sha256"]
+    assert embedded["metadata"]["R_streams"] == study["metadata"]["R_streams"]
+
+    # Verify every single Block 4 cell matches results/correlated_study_v2.json exactly
+    b4_src = study["block4_cost_matched"]["phase_grid_cesc_0"]
+    b4_emb = embedded["block4"]["phase_grid"]
+    assert embedded["block4"]["r_grid"] == study["block4_cost_matched"]["r_grid"]
+    assert embedded["block4"]["rho_grid"] == study["block4_cost_matched"]["rho_grid"]
+    for rk, rho_map in b4_src.items():
+        assert rk in b4_emb
+        for rhok, src_cell in rho_map.items():
+            emb_cell = b4_emb[rk][rhok]
+            assert emb_cell["regime_label"] == src_cell["regime_label"]
+            assert math.isclose(emb_cell["q_rand_match"], src_cell["q_rand_match"], abs_tol=1e-12)
+            assert emb_cell["n_max_reduced_single"] == src_cell["n_max_reduced_single"]
+            for pk in be.POLICY_KEYS:
+                for field in ("per_decision_harm", "per_decision_harm_ucb95", "fwer_harm", "fwer_harm_ucb95", "beneficial_rate", "mean_cost_c1_per_stream"):
+                    assert math.isclose(emb_cell["policies"][pk][field], src_cell[pk][field], abs_tol=1e-12)
+            for diff_key in (
+                "paired_sel_minus_rand_pd_harm",
+                "paired_sel_minus_rand_ben",
+                "paired_sel_minus_red_pd_harm",
+                "paired_sel_minus_red_ben",
+            ):
+                for stat in ("diff_mean", "ci95_lo", "ci95_hi"):
+                    assert math.isclose(emb_cell[diff_key][stat], src_cell[diff_key][stat], abs_tol=1e-12)
+
+    # Verify Block 2A correlation sweep & Block 3 margin-shift sweep match
+    b2_src = study["block2_factorial"]["correlation_sweep_mech_b"]
+    assert len(embedded["block2_correlation_sweep"]) == len(b2_src)
+    for row in embedded["block2_correlation_sweep"]:
+        src_row = b2_src[row["key"]]
+        assert math.isclose(row["enrichment_v2_given_s1"], src_row["enrichment_v2_given_s1"], abs_tol=1e-12)
+        assert math.isclose(row["pace_sel_pd_harm"], src_row["PACE"]["selective"]["per_decision_harm"], abs_tol=1e-12)
+        assert math.isclose(row["pace_sel_fwer_harm"], src_row["PACE"]["selective"]["fwer_harm"], abs_tol=1e-12)
+
+    b3_src = study["block3_margin_shift"]["sweep"]
+    assert len(embedded["block3_margin_shift"]["sweep"]) == len(b3_src)
+    for row in embedded["block3_margin_shift"]["sweep"]:
+        src_row = b3_src[row["key"]]
+        assert math.isclose(row["beneficial_power_pace"], src_row["beneficial_power_pace"], abs_tol=1e-12)
+        assert math.isclose(row["beneficial_power_sgm"], src_row["beneficial_power_sgm"], abs_tol=1e-12)
 
 
 if __name__ == "__main__":
