@@ -2,6 +2,8 @@
 
 This repository contains the simulation code, study protocol, mathematical proofs, unit tests, saved outputs, and figures for our December 24, 2026 synthetic simulation study of two-stage sequential release-approval rules under correlated evaluator blind spots.
 
+**Author:** Richard Abrich ([OpenAdapt](https://github.com/OpenAdaptAI/OpenAdapt) / [MLDSAI Inc.](https://mldsai.com/)).
+
 **Interactive Phase Diagram Explorer:** [openadaptai.github.io/correlated-release-gates](https://openadaptai.github.io/correlated-release-gates/) (zero-dependency static page generated directly from `results/correlated_study_v2.json` via `python3 src/build_explorer.py`).
 
 ## Background
@@ -110,7 +112,7 @@ Block 4 matched uniform random auditing (`q_rand_match`) and reduced-sample sing
 
 ### Block 5 external saved-record fixture dependency
 
-Blocks 1 through 4 are fully self-contained synthetic simulations and reproduce deterministically from the locked seeds using NumPy alone. Block 5 (`run_block5_empirical_fixtures`) reads optional external saved-record audit JSON files (`effect_e2e/results.json`, `ui_readback/results.json`, `incremental_value/score.json`, `arb_and_workarena_audit.json`, and `bon_and_crossbench_results.json`) from the directory configured by `CORRELATED_GATES_FIXTURES_DIR` (defaulting to `./fixtures/`). Those external fixture bundles come from separate OpenAdapt and verifier-audit repositories and are not bundled inside this repository. When running `src/run_correlated_study.py` on a fresh clone or in GitHub Actions CI without those external fixtures present, Block 5 intentionally skips missing files and reports `fixtures_checked: {}` (0 fixtures evaluated) while retaining the `missing_evidence_audit` block. The committed `results/correlated_study_v2.json` preserves the aggregate read-only Block 5 summaries computed when those external fixtures were mounted locally.
+Blocks 1 through 4 are fully self-contained synthetic simulations and reproduce deterministically from the locked seeds using NumPy alone. Block 5 (`run_block5_empirical_fixtures`) reads optional external saved-record audit JSON files (`effect_e2e/results.json`, `ui_readback/results.json`, `incremental_value/score.json`, `arb_and_workarena_audit.json`, and `bon_and_crossbench_results.json`) from the directory configured by `CORRELATED_GATES_FIXTURES_DIR` (defaulting to `./fixtures/`). Those external fixture bundles come from separate [OpenAdapt](https://github.com/OpenAdaptAI/OpenAdapt) and verifier-audit repositories and are not bundled inside this repository. When running `src/run_correlated_study.py` on a fresh clone or in GitHub Actions CI without those external fixtures present, Block 5 intentionally skips missing files and reports `fixtures_checked: {}` (0 fixtures evaluated) while retaining the `missing_evidence_audit` block. The committed `results/correlated_study_v2.json` preserves the aggregate read-only Block 5 summaries computed when those external fixtures were mounted locally.
 
 ### Additional implementation deviations and missing live evidence
 

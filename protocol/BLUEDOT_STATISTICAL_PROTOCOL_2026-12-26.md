@@ -1,5 +1,7 @@
 # Companion Statistical Protocol: Correlated Verifier Errors in Two-Stage Automated Agent Release Approval
 
+**Author / Applicant:** Richard Abrich, independent AI safety researcher (maintainer of [OpenAdapt](https://github.com/OpenAdaptAI/OpenAdapt); applying as an individual separate from [MLDSAI Inc.](https://mldsai.com/); `richard.abrich@mldsai.com`; ORCID `0009-0002-2574-1406`).
+
 This protocol accompanies the BlueDot Impact Seed Grant technical memo. Posted at https://github.com/OpenAdaptAI/correlated-release-gates/blob/main/protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md. It specifies all notation, statistical estimators, power calculations, sampling partitions, joint-error replay validation criteria, exploratory operating-zone cutoffs, itemized compute lines, and completed simulation baselines.
 
 ## Notation Key
