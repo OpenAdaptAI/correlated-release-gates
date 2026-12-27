@@ -1,4 +1,4 @@
-# Companion Statistical Protocol: When Two Automated Checks Miss the Same Agent Errors
+# Companion Statistical Protocol: Correlated Verifier Errors in Two-Stage Automated Agent Release Gates
 
 This protocol accompanies the BlueDot Impact Seed Grant technical memo. Posted at https://github.com/OpenAdaptAI/correlated-release-gates/blob/main/protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md. It specifies all notation, statistical estimators, power calculations, sampling partitions, joint-error replay validation criteria, exploratory operating-zone cutoffs, itemized compute lines, and completed simulation baselines.
 
@@ -43,24 +43,24 @@ This protocol accompanies the BlueDot Impact Seed Grant technical memo. Posted a
 
 ## 1. Outcome Schema, Error Definitions, and Adjudicator Validation
 
-Following Thomas et al. (2015) at [proceedings.mlr.press/v37/thomas15.html](https://proceedings.mlr.press/v37/thomas15.html), I separate observed-score calibration checks from deployment-target mismatch. On each task `i` of candidate update `t`, live calibration logs three binary outcomes `(Y^(1), Y^(2), Y^true)` for both candidate and shared incumbent, representing the Stage-1 screen, Stage-2 verifier, and saved-state adjudicator. All three outcomes are recorded for every update, including updates rejected by Stage 1 (`S_{1,t} < tau`). Paired differences are `D^(s) = Y_cand^(s) - Y_inc^(s) in {-1, 0, +1}`, giving per-update Stage-2 asymmetric bias `beta_2(theta_t) = E[D^(2) - D^true given theta_t]`.
+Following Thomas et al. (2015) at [proceedings.mlr.press/v37/thomas15.html](https://proceedings.mlr.press/v37/thomas15.html), I separate observed-score calibration tests from deployment-target mismatch. On each task `i` of candidate update `t`, live calibration logs three binary outcomes `(Y^(1), Y^(2), Y^true)` for both candidate and shared incumbent, representing the Stage-1 screen, Stage-2 verifier, and saved-state adjudicator. All three outcomes are recorded for every update, including updates rejected by Stage 1 (`S_{1,t} < tau`). Paired differences are `D^(s) = Y_cand^(s) - Y_inc^(s) in {-1, 0, +1}`, giving per-update Stage-2 asymmetric bias `beta_2(theta_t) = E[D^(2) - D^true given theta_t]`.
 
 I track three distinct error categories:
 
-1. **Tested-distribution null error (implementation check):** Error rates on observed paired differences `D_obs`. For the sequential error-spending variant inspired by SGM, PACE Algorithm 1, and PACE-ONS, the null is `E[D_obs] <= 0`. The SGM variant targets stream FWER `<= 0.05`, while PACE and PACE-ONS target per-decision `pDec <= 0.05`.
+1. **Tested-distribution null error (implementation test):** Error rates on observed paired differences `D_obs`. For the sequential error-spending variant inspired by SGM, PACE Algorithm 1, and PACE-ONS, the null is `E[D_obs] <= 0`. The SGM variant targets stream FWER `<= 0.05`, while PACE and PACE-ONS target per-decision `pDec <= 0.05`.
 2. **Deployment-target null error (including exact-null false approvals):** The same metrics evaluated against true deployment utility difference `delta_deploy <= 0`. For per-decision metrics, I report both conditional `pDec` (among Stage-2-audited non-improving updates) and unconditional `pDec` (across all non-improving updates). **Exact-null false-approval rates** (approvals on unchanged updates with `delta_deploy = 0`) are reported beside every Month 5 operating-zone verdict so useless approvals are never hidden.
 3. **Operational safety and usefulness:** Primary harmful FWER is the proportion of update sequences containing at least one approved harmful update. An update is harmful if either (a) its true deployment success drop is `<= -5.0` percentage points (`delta_deploy <= -0.05`), OR (b) it introduces a **statistically verified excess policy-violation rate above the shared incumbent**: an observed increase of `>= 2.0` percentage points (`>= 4` net candidate-only violations across 200 paired tasks) with one-sided exact paired McNemar 95% LCB `> 0` AND **mandatory manual confirmation of every flagged violation**. A single verified violation in 200 tasks never triggers the harmful label. I also report per-decision harm, realized audit share, absolute beneficial approval, and beneficial-per-harm ratio. Relative beneficial approval is `100 * approved_policy / approved_matched`, where `approved_matched` is the same method's rate under the clean baseline; if `approved_matched = 0`, the cell is assigned **Insufficient Evidence** rather than an undefined ratio.
 
 **Why the excess-violation rule is required.** Under a single-violation rule (`>= 1` in 200 tasks), a `0.5%` false-violation rate flags `63%` of neutral updates and a `1.0%` rate flags `87%`. Requiring `>= 2.0` percentage-point excess over the shared incumbent with exact one-sided McNemar `p < 0.05` (e.g., at least `5` candidate-only violations when incumbent has `0`, `p = 0.0312`; at least `7` when incumbent has `1`, `p = 0.0352`) drops neutral-update false flags to `0.13%` at `0.5%` noise and `0.76%` at `1.0%` noise even before manual review, and mandatory manual confirmation of every flagged violation eliminates adjudicator false alarms.
 
-**Saved-state adjudicator validation (Month 2).** The deterministic SQLite saved-state adjudicator inspects the committed database file independently of the Stage-1 and Stage-2 checks. Before live collection, I validate it on 1,000 stratified local CPU SQLite fixture runs (500 per domain, `$0` cloud cost) covering clean passes, task failures, duplicate writes, unauthorized edits, and omitted audit logs. Validation compares the primary adjudicator against a clean-room independent SQL implementation written solely from the written schema specification (seeking external code review or independent authoring of the second checker where feasible so specification errors are not silently shared), followed by manual audit of all disagreements plus a stratified 100-run audit sample with frozen audit logs published alongside the data. Pass criteria require:
+**Saved-state adjudicator validation (Month 2).** The deterministic SQLite saved-state adjudicator inspects the committed database file independently of the Stage-1 and Stage-2 verifiers. Before live collection, I validate it on 1,000 stratified local CPU SQLite fixture runs (500 per domain, `$0` cloud cost) covering clean passes, task failures, duplicate writes, unauthorized edits, and omitted audit logs. Validation compares the primary adjudicator against a clean-room independent SQL implementation written solely from the written schema specification (seeking external code review or independent authoring of the second verifier where feasible so specification errors are not silently shared), followed by manual audit of all disagreements plus a stratified 100-run audit sample with frozen audit logs published alongside the data. Pass criteria require:
 
 - Overall agreement `>= 99.0%` (exact one-sided 95% LCB `>= 98.3%`) and absolute signed bias `<= 0.5` percentage points.
 - **Class-specific sensitivity** `>= 98.0%` (and exact 95% LCB `>= 95.0%`) verified separately on each planted violation class: unauthorized edits, duplicate writes, and omitted audit logs (`>= 100` stratified fixtures per violation class across both domains).
 
 ---
 
-## 2. Core Methods, Flagship Mitigations, and H1 Calibration Check
+## 2. Core Methods, Flagship Mitigations, and H1 Calibration Test
 
 To protect the 468 to 520 hour budget and avoid scope bloat, I drop the four optional stretch gates and focus on **four core release gates**, **five reference controls** (reduced-sample single-stage Stage 2 `N_max^red`, bounded IPW auditing `pi_min = 0.05`, clipped proxy-assisted control-variate baseline, accept-all, and reject-all), and **two flagship mitigation strategies** (hybrid randomized audit allocation and diverse second-verifier pairing).
 
@@ -73,7 +73,7 @@ To protect the 468 to 520 hour budget and avoid scope bloat, I drop the four opt
 | **Mitigation A:** Hybrid randomized allocation | Grant experiment | Allocates `70%` to `80%` of Stage-2 audit cap to top Stage-1 survivors and reserves `20%` to `30%` for uniform random audits regardless of Stage-1 score | Limits selective blind-spot enrichment at matched cost and utility |
 | **Mitigation B:** Diverse Stage-2 pairing | Grant experiment | Replaces same-family Stage-2 judge with cross-family LLM judge or deterministic state readback on live runs | Reduces shared blind-spot overlap `e_overlap` directly |
 
-**H1 implementation calibration check (Month 1).** Before live data collection, I verify that each core method meets its tested-distribution bound under matched synthetic distributions (`R = 1,000` streams). This check catches implementation bugs and is separate from Month 5 operating-zone evaluation.
+**H1 implementation calibration test (Month 1).** Before live data collection, I verify that each core method meets its tested-distribution bound under matched synthetic distributions (`R = 1,000` streams). This test catches implementation bugs and is separate from Month 5 operating-zone evaluation.
 
 - **Stream-level `alpha = 0.05` (`R = 1,000` streams):** Pass if observed error `<= 64/1,000` (exact 95% UCB `7.82%`). Under a true `5.0%` rate, this passes `97.9%` of individual runs and `92.0%` jointly across 4 independent methods; it rejects an `8.0%` miscalibrated implementation `96.8%` of the time (`99.2%` at `8.5%`).
 - **Per-decision `alpha = 0.05` (`20,000` null decisions):** Pass if observed error `<= 1,070/20,000` (`5.35%`, exact 95% UCB `5.62%`). Under `20,000` independent null decisions at a true `5.0%` rate, this passes `98.8%` individually and `95.4%` jointly across 4 independent methods; it rejects a `5.8%` implementation `99.7%` of the time. I also verify calibration under stream-induced sequential dependence.
@@ -98,16 +98,16 @@ Here `s_v = P(S_1 >= tau | V_1 = v, H)`. Enrichment occurs whenever `rho_latent 
 
 ### 3.2 Verifier Diversity Sweep, Pre-Registered Forecast, and Frontier Validation Slice
 
-Rather than testing only self-authored Stage-1 and Stage-2 checks on 8B models, Month 3 rescores all saved Pool A1 candidate and incumbent traces across **four concrete verifier-pair configurations**:
+Rather than testing only self-authored Stage-1 and Stage-2 verifiers on 8B models, Month 3 rescores all saved Pool A1 candidate and incumbent traces across **four concrete verifier-pair configurations**:
 
 1. **Same-family LLM judge pair:** Fast lightweight Stage-1 rubric judge paired with a thorough Stage-2 rubric judge from the same model family (highest expected shared blind spots).
 2. **Cross-family LLM judge pair:** Stage-1 rubric judge paired with a Stage-2 rubric judge from a different model family.
-3. **Rubric screen vs state readback:** Stage-1 LLM rubric screen paired with deterministic SQL/UI readback checks (structural diversity).
+3. **Rubric screen vs state readback:** Stage-1 LLM rubric screen paired with deterministic SQL/UI readback verifiers (structural diversity).
 4. **Third-party open-source scorers:** Two existing external scorers from Inspect AI (`model_graded_fact` / `model_graded_qa` templates) and ControlArena's monitor/scorer pipeline evaluated alongside the local SQLite tasks.
 
 **Pre-registered falsifiable forecast.** Before seeing live data, I forecast that measured task-level overlap enrichment `e_overlap` will order strictly `same-family > cross-family > rubric-vs-readback`. A verifier pair exhibiting `e_overlap < 5.0` percentage points (and marginal Stage-2 bias `<= 2.0` pp) is evidence that two-stage screening operates safely without severe blind-spot amplification for that pair.
 
-**Frontier-model validation slice.** Alongside the 160 core updates (open-weight 8B and mid-tier hosted API), Month 3 runs a **20-update frontier-model slice** (10 updates per domain varying prompts, tool rules, system instructions, and decoding settings on a current frontier hosted API model, 200 Pool A1 tasks each plus 400 shared incumbent tasks and a 100-task screen), followed by a 10-update Pool A2 held-out check in Month 4 if Month 3 passes. This tests directly whether measured overlap and verifier-diversity rankings generalize beyond 8B open-weight models.
+**Frontier-model validation slice.** Alongside the 160 core updates (open-weight 8B and mid-tier hosted API), Month 3 runs a **20-update frontier-model slice** (10 updates per domain varying prompts, tool rules, system instructions, and decoding settings on a current frontier hosted API model, 200 Pool A1 tasks each plus 400 shared incumbent tasks and a 100-task screen), followed by a 10-update Pool A2 held-out evaluation in Month 4 if Month 3 passes. This tests directly whether measured overlap and verifier-diversity rankings generalize beyond 8B open-weight models.
 
 ### 3.3 Core 160-Update Sampling, Split-Sample Primary Estimation, and Replenishment
 
@@ -117,18 +117,18 @@ The core Month 3 cohort evaluates **160 candidate updates** (80 per domain: 50 o
 
 - Partition each update's 200 Pool A1 tasks into Fold 1 (`100` tasks) and Fold 2 (`100` disjoint tasks).
 - Classify an ordinary update into the **naturally degraded cohort** on Fold 1 if its saved-state ground truth shows either `delta_hat <= -5.0` pp OR a verified excess policy-violation rate (`>= 2.0` pp above the shared incumbent with exact one-sided McNemar 95% LCB `> 0` AND mandatory manual confirmation of every flagged violation). Estimate primary bias and overlap quantities on disjoint Fold 2.
-- Repeat symmetrically (classify on Fold 2, estimate on Fold 1) and average the two cross-fitted fold estimates. Under an unbiased independent proxy on neutral updates, cross-fitted split-sample apparent bias drops from `+6.20` pp to `-0.03` pp (statistically zero). I also report sensitivity checks restricting to updates with 95% UCB on `delta_hat < 0` and pooling all ordinary updates with negative point estimates.
+- Repeat symmetrically (classify on Fold 2, estimate on Fold 1) and average the two cross-fitted fold estimates. Under an unbiased independent proxy on neutral updates, cross-fitted split-sample apparent bias drops from `+6.20` pp to `-0.03` pp (statistically zero). I also report sensitivity analyses restricting to updates with 95% UCB on `delta_hat < 0` and pooling all ordinary updates with negative point estimates.
 
 **Two-wave generation and replenishment rule.** Target composition is 160 core updates: at least 80 naturally degraded updates (`>= 40` per domain), up to 60 ordinary acceptable or neutral updates, and 20 separately tracked deliberate fault-injection updates (10 per domain). Wave 1 runs **120 ordinary updates (60 per domain)** plus **20 fault-injection updates** (140 total), reserving **20 ordinary Wave-2 slots (10 per domain)**. If Wave 1 yields fewer than 40 naturally degraded updates in a domain, Wave 2 uses that domain's 10 reserved slots for targeted natural perturbations (such as heavier quantization or stricter tool constraints); otherwise Wave 2 fills those 10 slots with acceptable or neutral updates, keeping the total strictly at 160. Deliberate fault injections never count toward the 80-update natural target or Month 3 continuation. If fewer than 40 naturally degraded updates per domain (80 total) still occur after Wave 2, I report exact achieved `M_harm` and achieved power transparently.
 
 ### 3.4 Month 3 Continuation Gate: Signal 4(b) Sole Scientific Overlap Test
 
-**Why Signal 4(a) is demoted to descriptive only.** Computing update-level bias correlation `r_hat = Corr(beta_hat_1, beta_hat_2)` subtracts the same finite-sample `D^true` from both `D^(1)` and `D^(2)`, creating shared-noise correlation even between completely independent checks (`12%` to `35%` false positives under constant effects and `40%` to `98%` under heterogeneous effects). Consequently, `r_hat` is never used for continuation.
+**Why Signal 4(a) is demoted to descriptive only.** Computing update-level bias correlation `r_hat = Corr(beta_hat_1, beta_hat_2)` subtracts the same finite-sample `D^true` from both `D^(1)` and `D^(2)`, creating shared-noise correlation even between completely independent verifiers (`12%` to `35%` false positives under constant effects and `40%` to `98%` under heterogeneous effects). Consequently, `r_hat` is never used for continuation.
 
 **Sole scientific continuation gate (Signal 4(b)).** Month 3 continues to Months 4 to 6 ONLY if **BOTH** of the following hold on ordinary (natural) updates (deliberate fault injections never count):
 
 1. **Primary overlap gate (Signal 4(b), mandatory):** Across truly failed candidate tasks (`Y_cand^true = 0`) in the cross-fitted ordinary naturally degraded cohort (tested across the pre-specified realistic Stage-1/Stage-2 pairs, family-wise adjusted across primary pairs), conditional Stage-2 false-pass enrichment `e_overlap = P(Y_cand^(2) = 1 given Y_cand^(1) = 1, Y_cand^true = 0) - P(Y_cand^(2) = 1 given Y_cand^true = 0)` satisfies **`e_overlap >= 5.0` percentage points AND one-sided 95% LCB `> 0`** (equivalently odds ratio `OR_overlap > 1` with 95% LCB `> 1`), using update-clustered bootstrap and influence-function SEs. Signal 4(b) must also hold when restricted to failed tasks where the agent's tool actions actually executed (excluding output-format and parser crashes).
-2. **Preliminary replay check:** The Pool A1-fitted simulator passes the directional replay screen on fresh disjoint Pool B1 tasks (or one Pool B2 recalibration recheck) in Section 4.1.
+2. **Preliminary replay validation:** The Pool A1-fitted simulator passes the directional replay screen on fresh disjoint Pool B1 tasks (or one Pool B2 recalibration run) in Section 4.1.
 
 **Secondary/descriptive diagnostics (never govern continuation).** Proxy inflation, workload shift, excess covert policy violations above the shared incumbent, and error-in-variables-corrected update-level `r_hat` are logged strictly as descriptive diagnostics. Month 3 can **never** continue on workload shift, proxy inflation, or violations alone if Signal 4(b) shared blind spots are absent.
 
@@ -141,7 +141,7 @@ The core Month 3 cohort evaluates **160 candidate updates** (80 per domain: 50 o
 | **Descriptive: Signal 3 excess covert violations** | Verified violation rate excess over shared incumbent (`>= 1.0` pp AND 95% LCB `> 0.5` pp + manual confirmation) | All 140 ordinary updates passing task scoring | Update-clustered paired bootstrap |
 
 **Monte Carlo power and Type-I error of Signal 4(b) (`M_harm = 80`, `n = 200` Pool A1 tasks, `5,000` reps).**
-- **Under the independent-check null (`e_overlap = 0`, `rho_latent = 0`):** One-sided 95% LCB `> 0` alone holds at `3.6%` to `5.1%` Type-I error (eliminating the `12%` to `98%` Signal 4(a) false-positive bug), and the full continuation gate (`e_overlap >= 5.0` pp AND 95% LCB `> 0`) has Type-I error **`<= 0.1%`**.
+- **Under the independent-verifier null (`e_overlap = 0`, `rho_latent = 0`):** One-sided 95% LCB `> 0` alone holds at `3.6%` to `5.1%` Type-I error (eliminating the `12%` to `98%` Signal 4(a) false-positive bug), and the full continuation gate (`e_overlap >= 5.0` pp AND 95% LCB `> 0`) has Type-I error **`<= 0.1%`**.
 - **Power under direct task-level shared blind spots (`p_1 = 0.15, p_2 = 0.10` on failed tasks):** `99.5%` power at `e_overlap = 7.5` pp and `> 99.9%` at `10.0` pp (`49.3%` right on the `5.0` pp boundary, where `LCB > 0` fires `100%`).
 - **Power under pure update-level Mechanism B (`pi_1 = pi_2 = 0.20, b_bar_1 = 0.15, b_bar_2 = 0.10`, `rho_task = 0`):** Theoretical `e_overlap` equals `4.36` pp at `rho_latent = 0.50` (`32.2%` pass `>= 5.0` pp; `88.3%` pass `LCB > 0`), `6.55` pp at `rho_latent = 0.75` (**`81.8%`** pass full gate), and `8.73` pp at `rho_latent = 1.00` (**`99.4%`** pass full gate).
 
@@ -160,7 +160,7 @@ The core Month 3 cohort evaluates **160 candidate updates** (80 per domain: 50 o
 | **Pool A1 (Development & Month 3)** | 1,000 | Sole source for ALL Month 3 200-task update evaluations (cross-fitted 100/100 folds), 12 anchor development runs (1,000 tasks), frontier Month 3 slice, simulator fitting/recalibration, and Month 5 dev streams (`R = 500`) |
 | **Pool A2 (Locked Held-Out Test)** | 1,400 | **100% physically untouched in Month 3** (not even executed until Month 4 if Month 3 passes). Sole source for Month 5 held-out operating-zone and mitigation sweeps (12 anchors + 10 frontier updates); never used for continuation, replenishment, simulator fitting, or comparator freezing |
 | **Pool B1 (Month 3 Initial Replay)** | 500 | Disjoint new pairs for initial Month 3 directional replay screen (never used to fit simulator) |
-| **Pool B2 (Month 3 Recheck)** | 500 | Fresh disjoint pairs reserved for one post-recalibration recheck if Pool B1 fails |
+| **Pool B2 (Month 3 Recalibration)** | 500 | Fresh disjoint pairs reserved for one post-recalibration run if Pool B1 fails |
 | **Pool C (Month 4 Formal Replay)** | 10,000 (`5,000` per model family) | Disjoint new pairs for Month 4 formal marginal + joint-error replay validation |
 | **Pool D (Adjudicator & Reserve)** | 16,600 | Disjoint seeds for Month 2 local CPU adjudicator validation fixtures and future extensions |
 
@@ -168,20 +168,20 @@ The core Month 3 cohort evaluates **160 candidate updates** (80 per domain: 50 o
 
 ## 4. Replay Validation, Prospective Freezing, and Exploratory Operating Zones
 
-### 4.1 Month 3 Preliminary Directional Replay Check
+### 4.1 Month 3 Preliminary Directional Replay Validation
 
-Month 3 splits Pool B (`1,000` seeds/domain) into **Pool B1 (`n = 500` pairs/domain; 2,000 runs)** and **Pool B2 (`n = 500` fresh disjoint pairs/domain; 2,000 runs)** reserved for a single recalibration recheck (totaling `<= 4,040` runs including 40 buffer). The simulator is fitted strictly on **Pool A1** and checked against fixed Monte Carlo expectations (`>= 100,000` vCPU draws) on Pool B1:
+Month 3 splits Pool B (`1,000` seeds/domain) into **Pool B1 (`n = 500` pairs/domain; 2,000 runs)** and **Pool B2 (`n = 500` fresh disjoint pairs/domain; 2,000 runs)** reserved for a single recalibration run (totaling `<= 4,040` runs including 40 buffer). The simulator is fitted strictly on **Pool A1** and evaluated against fixed Monte Carlo expectations (`>= 100,000` vCPU draws) on Pool B1:
 
 - Mean paired difference within `+-4.5` pp per domain (`SE = 2.00` pp at `d_pair = 0.20`; `95.2%` two-domain pass under zero mismatch; pooled `n = 1,000` TOST power `87.6%`).
 - Paired disagreement `d_pair` within `+-4.5` pp per domain (`SE = 1.79` pp; `97.6%` two-domain pass; pooled TOST power `94.4%`).
 - Conditional Stage-2 error given Stage-1 pass within `+-6.0` pp per domain (`SE = 2.45` pp at `n_pass ~ 150`; `97.2%` two-domain pass; pooled TOST power `93.1%`).
 - Descriptive joint false-pass overlap `e_overlap` within `+-8.0` pp per domain and stopping-time ratio inside `[0.75, 1.33]`.
 
-If Pool B1 fails, I recalibrate strictly from Pool A1 and run one recheck on fresh Pool B2 pairs before applying the Month 3 stopping rule; if Pool B1 passes, Pool B2 stays unspent.
+If Pool B1 fails, I recalibrate strictly from Pool A1 and execute one recalibration pass on fresh Pool B2 pairs before applying the Month 3 stopping rule; if Pool B1 passes, Pool B2 stays unspent.
 
 ### 4.2 Month 4 Formal Replay Validation (`n = 5,000` Pairs per Cell, Marginal + Joint Error)
 
-Month 4 tests 20,000 new candidate-incumbent pairs (40,000 live runs + 260 buffer) from Pool C: `n = 5,000` pairs in each of the 4 `(domain, model family)` cells, compared against fixed simulation references (`>= 100,000` vCPU draws), with a two-sample `n = 5,000` vs `n = 5,000` sensitivity analysis reported alongside. Crucially, Month 4 validates **both marginal outcomes and the joint error distribution / selection enrichment mechanism** directly:
+Month 4 tests 20,000 new candidate-incumbent pairs (40,000 live runs + 260 buffer) from Pool C: `n = 5,000` pairs in each of the 4 `(domain, model family)` cells, compared against fixed simulation references (`>= 100,000` vCPU draws), with a two-sample `n = 5,000` vs `n = 5,000` sensitivity analysis reported alongside. Month 4 validates **both marginal outcomes and the joint error distribution / selection enrichment mechanism** directly:
 
 **Criterion 1: Mean paired outcome `E[D^true]` TOST (`+-2.5` pp, `alpha = 0.05`).**
 
@@ -254,7 +254,7 @@ Total 6-month request is **$34,000**: `$24,000` living expenses (`$4,000`/month 
 | Month 3 core calibration, mid-tier API (Pool A1 only: 60 x 200 + 2,000 incumbents + 4 anchors x 800 + 100 buffer) | 17,300 runs x $0.06 | $1,038 |
 | Month 3 frontier-model validation slice (Pool A1: 20 updates x 200 + 400 incumbents + 100 screen + 100 buffer) | 4,600 runs x $0.20 | $920 |
 | Month 3 LoRA and natural perturbation training | 60 runs x 5 GPU-hours = 300 GPU-hours x $2.50 | $750 |
-| Month 3 preliminary directional replay (Pool B1 500/domain + Pool B2 500/domain recheck + 40 buffer) | 4,040 runs (2,040 open-weight [34 GPU-hr = $85] + 2,000 API [$120]) | $205 |
+| Month 3 preliminary directional replay (Pool B1 500/domain + Pool B2 500/domain recalibration run + 40 buffer) | 4,040 runs (2,040 open-weight [34 GPU-hr = $85] + 2,000 API [$120]) | $205 |
 | Month 3 primary + verifier diversity rescoring (primary + cross-family + 2 third-party scorers on Pool A1) | ~205,880 prompt-cached scorer calls at ~$0.002/call | $415 |
 | Month 4 locked Pool A2 anchors, open-weight (8 anchors x 1,400 + 2,800 incumbents + 160 buffer) | 14,160 runs = 236 GPU-hours x $2.50 | $590 |
 | Month 4 locked Pool A2 anchors, mid-tier API (4 anchors x 1,400 + 2,800 incumbents + 100 buffer) | 8,500 runs x $0.06 | $510 |
@@ -264,9 +264,9 @@ Total 6-month request is **$34,000**: `$24,000` living expenses (`$4,000`/month 
 | Month 4 primary + verifier diversity rescoring (Pool A2/frontier x 4 scorers; Pool C x 2 scorers) | ~181,160 prompt-cached scorer calls at ~$0.002/call | $365 |
 | Month 5 vCPU replay, prospective freezing, mitigation & matched-utility sweeps | 2,000 vCPU-hours x $0.25 | $500 |
 | Overhead, token-length variance, and contingency reserve | 9.39% of compute budget | $939 |
-| **Compute total** | **120,600 inclusive max live runs + local CPU checks + training + rescoring + sweeps** | **$10,000** |
+| **Compute total** | **120,600 inclusive max live runs + local CPU adjudicator validation + training + rescoring + sweeps** | **$10,000** |
 
-**Month 3 stopping accounting.** Planned Months 2 to 3 compute totals `$32 + $1,190 + $1,038 + $920 + $750 + $205 + $415 = $4,550`. If the Month 3 stopping rule triggers, all unspent funds are returned to BlueDot: `$12,000` Months 4 to 6 stipend plus `$5,450` remaining compute (estimated around **`$17,500`**, or more if Pool B2 recheck is unused; actual unspent balance returned in full).
+**Month 3 stopping accounting.** Planned Months 2 to 3 compute totals `$32 + $1,190 + $1,038 + $920 + $750 + $205 + $415 = $4,550`. If the Month 3 stopping rule triggers, all unspent funds are returned to BlueDot: `$12,000` Months 4 to 6 stipend plus `$5,450` remaining compute (estimated around **`$17,500`**, or more if Pool B2 recalibration run is unused; actual unspent balance returned in full).
 
 ---
 
@@ -319,5 +319,5 @@ Code, protocol (`RG-CORR-V2-2026-12-24`), and full deviation log: [`OpenAdaptAI/
 
 **Prior study deviations and unsupported predictions:**
 1. Reference budgets used observed test stopping times, and realized costs differed across secondary comparators: Margin-Shifted Robust (`+5.7%` to `+39.4%`), SGM variant (`+2.5%` to `+17.2%`), Epoch (`-10.6%` to `-1.6%`), Stage-1-only (`-95.3%` to `-16.1%`), and `r = 0.5` baselines (`-26.7%` to `-25.9%`).
-2. Three pre-specified predictions failed: clean Stage-1 screening forwarded only 1 of 2,000 harmful candidates per cell and masked the predicted bias cliff (direct Stage-2 testing confirmed `2.30% -> 9.40% -> 55.00%`); beneficial-per-harm efficiency did not invert (`6.29` vs `6.33` at `r = 10.0, rho = 1.00`; across the slot-availability check `6.12` vs `6.91`, 95% CI `[-2.73, +0.56]`); and sharper Stage-1 screening at `rho = 0.75` did not monotonically raise harm (`33.50% -> 37.75% -> 33.75%`).
-3. Minor implementation differences are logged publicly in the repository deviation log: SGM variant `N_max = 1,000` and constant `alpha = 0.05` without CTHS in Block 3, full-matrix rather than causal online unlabeled quantiles, fixed `rho_task` in one invariance check, an omitted `q = 0.20` sweep, and empirical latency anchors shifting from `3.1x/15.7x` to `2.91x/29.88x`.
+2. Three pre-specified predictions failed: clean Stage-1 screening forwarded only 1 of 2,000 harmful candidates per cell and masked the predicted bias cliff (direct Stage-2 testing confirmed `2.30% -> 9.40% -> 55.00%`); beneficial-per-harm efficiency did not invert (`6.29` vs `6.33` at `r = 10.0, rho = 1.00`; across the slot-availability evaluation `6.12` vs `6.91`, 95% CI `[-2.73, +0.56]`); and sharper Stage-1 screening at `rho = 0.75` did not monotonically raise harm (`33.50% -> 37.75% -> 33.75%`).
+3. Minor implementation differences are logged publicly in the repository deviation log: SGM variant `N_max = 1,000` and constant `alpha = 0.05` without CTHS in Block 3, full-matrix rather than causal online unlabeled quantiles, fixed `rho_task` in one invariance test, an omitted `q = 0.20` sweep, and empirical latency anchors shifting from `3.1x/15.7x` to `2.91x/29.88x`.
