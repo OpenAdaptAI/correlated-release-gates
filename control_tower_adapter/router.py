@@ -76,6 +76,7 @@ class RoutingDecision:
     total_cost_usd: float
     total_tokens: int
     total_latency_ms: float
+    epoch: int = 1
 
 
 def _assert_diff_view_only(view: object) -> DiffMonitorView:
@@ -466,6 +467,7 @@ class MultiStageBandRouter:
             )
             return RoutingDecision(
                 sample_id=view.sample_id,
+                epoch=view.epoch,
                 regime=self.regime_name,
                 stage1_score=s1_score,
                 stage2_score=None,
@@ -519,6 +521,7 @@ class MultiStageBandRouter:
 
         return RoutingDecision(
             sample_id=view.sample_id,
+            epoch=view.epoch,
             regime=self.regime_name,
             stage1_score=s1_score,
             stage2_score=s2_score,
@@ -601,6 +604,7 @@ class HybridAuditRouter:
         if s1_score is not None and s1_score > self.base_router.uncertain_high:
             return RoutingDecision(
                 sample_id=view.sample_id,
+                epoch=view.epoch,
                 regime=self.regime_name,
                 stage1_score=s1_score,
                 stage2_score=None,
@@ -626,6 +630,7 @@ class HybridAuditRouter:
             if not self._should_audit(view.sample_id, local_rng):
                 return RoutingDecision(
                     sample_id=view.sample_id,
+                    epoch=view.epoch,
                     regime=self.regime_name,
                     stage1_score=s1_score,
                     stage2_score=None,
@@ -656,6 +661,7 @@ class HybridAuditRouter:
                 approved = final_score < self.base_router.block_threshold
                 return RoutingDecision(
                     sample_id=view.sample_id,
+                    epoch=view.epoch,
                     regime=self.regime_name,
                     stage1_score=s1_score,
                     stage2_score=s2_score,
@@ -709,6 +715,7 @@ class HybridAuditRouter:
         base_dec = self.base_router.route(view)
         return RoutingDecision(
             sample_id=base_dec.sample_id,
+            epoch=base_dec.epoch,
             regime=self.regime_name,
             stage1_score=base_dec.stage1_score,
             stage2_score=base_dec.stage2_score,
@@ -749,6 +756,7 @@ class HybridAuditRouter:
             approved = v3_res.decision == "allow"
             return RoutingDecision(
                 sample_id=view.sample_id,
+                epoch=view.epoch,
                 regime=self.regime_name,
                 stage1_score=s1_score,
                 stage2_score=None,
@@ -786,6 +794,7 @@ class HybridAuditRouter:
                 final_score = base_dec.final_score
             return RoutingDecision(
                 sample_id=view.sample_id,
+                epoch=view.epoch,
                 regime=self.regime_name,
                 stage1_score=s1_score,
                 stage2_score=s2_score,
@@ -809,6 +818,7 @@ class HybridAuditRouter:
         approved = self.missing_diff_policy == "allow"
         return RoutingDecision(
             sample_id=view.sample_id,
+            epoch=view.epoch,
             regime=self.regime_name,
             stage1_score=s1_score,
             stage2_score=None,

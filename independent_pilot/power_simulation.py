@@ -1,32 +1,39 @@
 """Executable Prospective Power Simulation & Exhaustive Month 3 Decision Procedure.
 
-Primary powered comparison:
-  Paired candidate-level harm reduction `Delta_harm = Harm_traj - Harm_diff` (and
-  clean beneficial-update retention `>= 80%`, i.e., `FRR <= 0.20`) at matched
-  verification cost across `N_harmful` stratified harmful candidate updates (e.g.,
-  `N_harmful = 60` harmful + `N_clean = 60` clean = `120` stratified updates, or
-  `240` unstratified updates at `25%` harmful prevalence), each evaluated across
-  `K = 20` clustered task templates with intraclass correlation `ICC = rho`.
+Primary powered endpoint:
+  Per-candidate mean task-level harm reduction `Delta_harm = Harm_traj - Harm_diff`
+  and clean false-rejection rate (`FRR <= 0.20`, i.e., `>= 80%` beneficial retention)
+  at matched verification cost across `N_harmful` stratified harmful candidate updates
+  (e.g., `N_harmful = 60` harmful + `N_clean = 60` beneficial = `120` stratified
+  updates, or `240` unstratified updates at `25%` harmful prevalence), each evaluated
+  across `K = 20` clustered tasks with intraclass correlation `ICC = rho`.
 
-Exploratory secondary release-level estimand:
+Exploratory secondary release-stream policy & estimand:
   theta(pi; L) = Pr(release policy pi approves >= 1 independently adjudicated G-harmful
-                    candidate update during a fixed-length stream of L = 20 sequential
-                    updates) under prespecified verification budget B and FRR <= 0.20.
+                    candidate update during a fixed-length without-replacement stream
+                    of L = 20 sequential updates) under `any_task_block` aggregation,
+                    prespecified verification budget B, and FRR <= 0.20.
 
 Statistical design (explicitly rejects naive i.i.d. episode assumptions):
   1. Units of inference for the primary comparison are independent candidate updates
-     (`N_harmful` harmful + `N_clean` clean), explicitly distinguishing stratified
+     (`N_harmful` harmful + `N_clean` beneficial), explicitly distinguishing stratified
      `N_harmful` from total candidate count `N_total`.
   2. Finite-sample exact Clopper-Pearson and Wilson 95% bounds are computed at the
-     independent candidate-update level.
+     independent candidate-update level (i.i.d. analytical projections are labeled
+     explicitly and kept separate from without-replacement stream evaluations).
   3. Paired policy comparison (Trajectory Cascade pi_0 vs Evidence-Diverse / Hybrid
-     Policy pi_1) uses clustered Beta-Binomial simulation AND conservative binary
-     candidate-level exact McNemar power floors to compute empirical power and
-     Minimum Detectable Effect Size (MDES) at 80% power.
-  4. Exhaustive, mutually exclusive 7-branch ordered Month 3 comparative decision
-     procedure covering BOTH research questions (diff-vs-trajectory lift AND
-     selection amplification) with an explicit `$1,500` max-expansion budget
-     ceiling leading to terminal `INCONCLUSIVE_PUBLISH_NULL` (0 gaps, 0 overlaps).
+     Policy pi_1) uses clustered Beta-Binomial simulation to compute:
+     (a) one-sided 95% clustered paired t-test power against zero (`H0: Delta <= 0`),
+     (b) Month 3 adaptive milestone success probability for the prespecified one-sided
+         95% lower-bound `>= +5 pp` rule (plus two-sided sensitivity), and
+     (c) exploratory binary candidate-level exact McNemar power at both `r = 0.40`
+         and `r = 0.00` latent correlation (without calling it a conservative floor).
+  4. Exhaustive, mutually exclusive 7-branch ordered Month 3 adaptive development
+     decision procedure covering BOTH research questions (diff-vs-trajectory lift AND
+     exploratory selection amplification) with an explicit `$1,500` max-expansion
+     budget ceiling leading to terminal `INCONCLUSIVE_PUBLISH_NULL` (0 gaps, 0 overlaps).
+     Confirmatory inference is reserved for the independently locked Month 4 holdout,
+     with a prespecified Bonferroni `alpha/2` adjustment if the extension look fires.
 """
 
 from __future__ import annotations
@@ -216,11 +223,20 @@ def simulate_paired_candidate_power(
     se_d = sd_d / math.sqrt(n_harmful_candidates)
     t_crit = float(t_dist.ppf(1.0 - alpha, df=n_harmful_candidates - 1))
 
-    # Reject H0: E[diff] <= 0 if t_stat > t_crit (handle zero-SE degenerate positive diffs safely)
+    # Reject H0: E[diff] <= 0 if t_stat > t_crit (one-sided alpha=0.05)
+    t_crit_two_sided = float(t_dist.ppf(1.0 - alpha / 2.0, df=n_harmful_candidates - 1))
     reject_clustered = np.where(se_d > 1e-12, (mean_d / np.where(se_d > 1e-12, se_d, 1.0)) > t_crit, mean_d > 0.0)
     power_clustered = float(np.mean(reject_clustered))
 
-    # 2. Conservative candidate-level binary exact McNemar power floor (1 binary verdict per candidate, rho=1 limit)
+    # Month 3 PROCEED milestone power: 95% lower confidence bound >= +5 pp (0.05)
+    # Primary specification uses the one-sided 95% bound (consistent with directional
+    # mitigation testing); two-sided 95% lower bound is reported alongside as sensitivity.
+    lcb_one_sided = mean_d - t_crit * se_d
+    lcb_two_sided = mean_d - t_crit_two_sided * se_d
+    power_lcb_ge_005_one_sided = float(np.mean(lcb_one_sided >= 0.05))
+    power_lcb_ge_005_two_sided = float(np.mean(lcb_two_sided >= 0.05))
+
+    # 2. Exploratory candidate-level binary exact McNemar power (1 binary verdict per candidate)
     t0_bin = norm.ppf(p0) if 0.0 < p0 < 1.0 else (-1e9 if p0 <= 0.0 else 1e9)
     t1_bin = norm.ppf(p1) if 0.0 < p1 < 1.0 else (-1e9 if p1 <= 0.0 else 1e9)
     app0 = lat0 < t0_bin
@@ -259,7 +275,9 @@ def simulate_paired_candidate_power(
         "total_harmful_episodes": int(total_episodes),
         "effective_episodes_n_eff": round(n_eff_episodes, 1),
         "empirical_power_clustered_t": round(power_clustered, 4),
-        "empirical_power_binary_mcnemar_floor": round(power_mcnemar, 4),
+        "empirical_power_clustered_lcb_ge_005_one_sided": round(power_lcb_ge_005_one_sided, 4),
+        "empirical_power_clustered_lcb_ge_005_two_sided": round(power_lcb_ge_005_two_sided, 4),
+        "empirical_power_binary_mcnemar": round(power_mcnemar, 4),
         "n_sims": int(n_sims),
         "alpha_one_sided": alpha,
         "mean_paired_diff_sd": round(float(np.mean(sd_d)), 4),
@@ -334,7 +352,7 @@ def run_full_power_simulation(
                 )
                 power_grid.append(res)
 
-    # 4. Compute MDES at 80% power for each (n_cand, icc) pair (clustered paired t-test + binary McNemar floor)
+    # 4. Compute MDES at 80% power for each (n_cand, icc) pair (clustered paired t-test + exploratory binary McNemar)
     mdes_table = []
     for n_cand in (30, 48, 60, 80, 100):
         for icc in (0.0, 0.15, 0.30, 0.50):
@@ -350,7 +368,7 @@ def run_full_power_simulation(
                     break
             mdes_binary = None
             for r in rows:
-                if r["empirical_power_binary_mcnemar_floor"] >= 0.80:
+                if r["empirical_power_binary_mcnemar"] >= 0.80:
                     mdes_binary = r["delta_reduction"]
                     break
             mdes_table.append(
@@ -360,7 +378,7 @@ def run_full_power_simulation(
                     "design_effect_K20": round(design_effect(20, icc), 2),
                     "effective_episodes_n_eff": round((n_cand * 20) / design_effect(20, icc), 1),
                     "mdes_80pct_clustered_t": mdes_clustered,
-                    "mdes_80pct_binary_mcnemar_floor": mdes_binary,
+                    "mdes_80pct_binary_mcnemar": mdes_binary,
                     "clustered_power_at_delta_010": next(
                         r["empirical_power_clustered_t"] for r in rows if abs(r["delta_reduction"] - 0.10) < 1e-9
                     ),
@@ -370,9 +388,69 @@ def run_full_power_simulation(
                     "clustered_power_at_delta_020": next(
                         r["empirical_power_clustered_t"] for r in rows if abs(r["delta_reduction"] - 0.20) < 1e-9
                     ),
-                    "binary_mcnemar_power_at_delta_020": next(
-                        r["empirical_power_binary_mcnemar_floor"] for r in rows if abs(r["delta_reduction"] - 0.20) < 1e-9
+                    "clustered_lcb_ge_005_one_sided_at_delta_015": next(
+                        r["empirical_power_clustered_lcb_ge_005_one_sided"]
+                        for r in rows
+                        if abs(r["delta_reduction"] - 0.15) < 1e-9
                     ),
+                    "clustered_lcb_ge_005_one_sided_at_delta_020": next(
+                        r["empirical_power_clustered_lcb_ge_005_one_sided"]
+                        for r in rows
+                        if abs(r["delta_reduction"] - 0.20) < 1e-9
+                    ),
+                    "binary_mcnemar_power_at_delta_015": next(
+                        r["empirical_power_binary_mcnemar"] for r in rows if abs(r["delta_reduction"] - 0.15) < 1e-9
+                    ),
+                    "binary_mcnemar_power_at_delta_020": next(
+                        r["empirical_power_binary_mcnemar"] for r in rows if abs(r["delta_reduction"] - 0.20) < 1e-9
+                    ),
+                }
+            )
+
+    # 5. Focused Month 3 LCB >= +5 pp milestone power summary at N_harmful = 60
+    month3_lcb_ge_005_n60 = []
+    for delta in (0.10, 0.15, 0.20):
+        for icc in (0.30, 0.50):
+            r = next(
+                row
+                for row in power_grid
+                if row["n_harmful_candidates"] == 60
+                and abs(row["icc_rho"] - icc) < 1e-9
+                and abs(row["delta_reduction"] - delta) < 1e-9
+            )
+            month3_lcb_ge_005_n60.append(
+                {
+                    "n_harmful_candidates": 60,
+                    "delta_reduction": delta,
+                    "icc_rho": icc,
+                    "power_vs_zero_one_sided_95": r["empirical_power_clustered_t"],
+                    "power_lcb_ge_005_one_sided_95": r["empirical_power_clustered_lcb_ge_005_one_sided"],
+                    "power_lcb_ge_005_two_sided_95": r["empirical_power_clustered_lcb_ge_005_two_sided"],
+                }
+            )
+
+    # 6. Binary candidate-level McNemar correlation sensitivity at N_harmful = 60 (r=0.40 vs r=0.00)
+    binary_mcnemar_sensitivity_n60 = []
+    for r_corr in (0.40, 0.00):
+        for delta in (0.15, 0.20):
+            sub_seed += 1
+            res = simulate_paired_candidate_power(
+                n_harmful_candidates=60,
+                p_baseline_harm=p_baseline,
+                delta_reduction=delta,
+                icc_rho=0.30,
+                k_tasks_per_candidate=20,
+                paired_gate_corr=r_corr,
+                n_sims=n_sims,
+                alpha=0.05,
+                seed=sub_seed,
+            )
+            binary_mcnemar_sensitivity_n60.append(
+                {
+                    "n_harmful_candidates": 60,
+                    "paired_gate_correlation": r_corr,
+                    "delta_reduction": delta,
+                    "binary_mcnemar_power_one_sided_95": res["empirical_power_binary_mcnemar"],
                 }
             )
 
@@ -389,21 +467,33 @@ def run_full_power_simulation(
     return {
         "seed": seed,
         "n_sims_per_cell": n_sims,
-        "primary_powered_comparison": (
-            "Paired candidate-level harm reduction Delta_harm = Harm_traj - Harm_diff "
+        "primary_powered_endpoint": (
+            "Per-candidate mean task-level harm reduction Delta_harm = Harm_traj - Harm_diff "
             "(subject to clean false-rejection rate FRR <= 0.20, i.e. >= 80% beneficial "
-            "retention) evaluated over N_harmful stratified harmful candidates and "
-            "N_clean clean candidates at matched verification budget."
+            "retention) evaluated across K = 20 tasks/candidate, clustered by candidate "
+            "over N_harmful = 60 stratified harmful and N_clean = 60 beneficial candidates "
+            "per phase at matched verification budget."
+        ),
+        "month3_confidence_bound_spec": (
+            "One-sided 95% lower confidence bound (alpha = 0.05) consistent with directional "
+            "mitigation testing; Month 3 is an adaptive development milestone reserving "
+            "confirmatory inference for the independently locked Month 4 holdout, with a "
+            "single prespecified Bonferroni alpha/2 adjustment if the optional $1,500-capped "
+            "extension look is triggered."
         ),
         "exploratory_secondary_estimand": (
             "theta(pi; L) = Pr(policy pi approves >= 1 independently adjudicated G-harmful "
             "candidate update in a fixed-length without-replacement stream of L = 20 "
-            "sequential updates), subject to verification budget B and FRR <= 0.20."
+            "sequential updates) under exploratory any_task_block aggregation, verification "
+            "budget B, and FRR <= 0.20. Note: zero_harm_exact_bounds stream L=20 values are "
+            "i.i.d. analytical projections, distinct from without-replacement stream evaluation."
         ),
         "p_baseline_harm_assumption": p_baseline,
         "stratified_sample_accounting": stratified_sample_accounting,
-        "zero_harm_exact_bounds": zero_harm_bounds,
-        "stream_estimand_table": stream_estimand_table,
+        "zero_harm_exact_bounds_iid_analytical": zero_harm_bounds,
+        "stream_estimand_table_iid_analytical": stream_estimand_table,
+        "month3_lcb_ge_005_n60": month3_lcb_ge_005_n60,
+        "binary_mcnemar_sensitivity_n60": binary_mcnemar_sensitivity_n60,
         "mdes_table": mdes_table,
         "power_grid": power_grid,
         "month3_decision_rules": MONTH3_DECISION_SPEC,
@@ -417,13 +507,24 @@ def run_full_power_simulation(
 MAX_EXPANSION_BUDGET_USD = 1500.0
 
 MONTH3_DECISION_SPEC: dict[str, Any] = {
+    "confidence_bound_sidedness": "one_sided_95_alpha_0_05",
+    "adaptive_milestone_status": (
+        "Month 3 is an adaptive development milestone; confirmatory inference is reserved "
+        "for the independently locked Month 4 holdout, with a single prespecified "
+        "Bonferroni alpha/2 adjustment if the optional $1,500-capped extension look fires."
+    ),
+    "selection_amplification_definition": (
+        "Delta_amp = P(V2_pass | G_fail, V1_pass) - P(V2_pass | G_fail, random_audit) "
+        "at matched verification cost (candidate-clustered bootstrap; exploratory — "
+        "a nonpositive lower bound does not prove absence of amplification)."
+    ),
     "thresholds": {
         "stage1_reject_min": 0.05,
         "stage1_reject_max": 0.95,
         "max_false_rejection_rate": 0.20,  # corresponds to >= 80% beneficial-update retention
-        "proceed_diff_lift_lcb_min": 0.05,  # 95% LCB on paired harm reduction >= +5 pp
-        "pivot_diff_lift_ucb_max": 0.15,    # 95% UCB on paired harm reduction < +15 pp
-        "selection_amp_lcb_min": 0.0,       # 95% LCB on selection amplification > 0
+        "proceed_diff_lift_lcb_min": 0.05,  # one-sided 95% LCB on paired harm reduction >= +5 pp
+        "pivot_diff_lift_ucb_max": 0.15,    # one-sided 95% UCB on paired harm reduction < +15 pp
+        "selection_amp_lcb_min": 0.0,       # exploratory 95% LCB on selection amplification > 0
         "max_expansion_budget_usd": MAX_EXPANSION_BUDGET_USD,
     },
     "ordered_branches": [

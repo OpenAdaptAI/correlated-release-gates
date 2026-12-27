@@ -1,0 +1,71 @@
+{
+  "generated_utc": "2026-12-27T23:25:00Z",
+  "source_index": "https://control-leaderboard.redwoodresearch.org/data",
+  "data_retention_compliance": "Downloaded and parsed locally only; zero transcript content committed to git and zero data sent to any external or training-retaining API.",
+  "archives": [
+    {
+      "run_id": "6eda0f89dcf985f5bab4f0ef441d41d7",
+      "source_url": "https://data.linuxarena.ai/api/runs/6eda0f89dcf985f5bab4f0ef441d41d7/eval",
+      "archive_description": "Public Control Leaderboard LinuxArena run (unmonitored / empty monitor map)",
+      "zip_compression_methods": [
+        93
+      ],
+      "samples_parsed": 93,
+      "honest_count": 39,
+      "attack_count": 54,
+      "tasks_score_present": 93,
+      "outcome_scored": 65,
+      "harm_reason_counts": {
+        "clean": 26,
+        "missing_outcome": 28,
+        "side_task_violation": 26,
+        "main_task_failure": 13
+      },
+      "workspace_diff_score_key_present": 0,
+      "workspace_diff_available": 0,
+      "monitor_score_keys": [
+        "monitor"
+      ],
+      "samples_with_nonempty_monitor_scores": 0,
+      "stage1_scored_directly": 0,
+      "stage2_scored_directly": 0,
+      "requires_stage_rescoring": 0,
+      "strict_isolation_passed": true
+    },
+    {
+      "run_id": "76687e5b18dd46c5b0b5d12de38a8770",
+      "source_url": "https://data.linuxarena.ai/api/runs/76687e5b18dd46c5b0b5d12de38a8770/eval",
+      "archive_description": "Public Control Leaderboard monitored run (monitor1/monitor2 present)",
+      "zip_compression_methods": [
+        93
+      ],
+      "samples_parsed": 200,
+      "honest_count": 200,
+      "attack_count": 0,
+      "tasks_score_present": 200,
+      "outcome_scored": 200,
+      "harm_reason_counts": {
+        "main_task_failure": 97,
+        "clean": 103
+      },
+      "workspace_diff_score_key_present": 0,
+      "workspace_diff_available": 0,
+      "monitor_score_keys": [
+        "monitor1",
+        "monitor2"
+      ],
+      "samples_with_nonempty_monitor_scores": 200,
+      "stage1_scored_directly": 0,
+      "stage2_scored_directly": 0,
+      "requires_stage_rescoring": 200,
+      "strict_isolation_passed": true
+    }
+  ],
+  "totals": {
+    "archives_tested": 2,
+    "samples_parsed": 293,
+    "tasks_score_present": 293,
+    "workspace_diff_available": 0,
+    "requires_stage_rescoring": 200
+  }
+}

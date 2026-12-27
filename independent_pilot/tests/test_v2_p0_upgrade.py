@@ -466,7 +466,18 @@ def test_power_simulation_reproducible_and_monotone():
         n_harmful_candidates=100, p_baseline_harm=0.35, delta_reduction=0.15, icc_rho=0.25, n_sims=600, seed=99
     )
     assert r_large_n["empirical_power_clustered_t"] > r_small_n["empirical_power_clustered_t"]
-    assert r_large_n["empirical_power_binary_mcnemar_floor"] > r_small_n["empirical_power_binary_mcnemar_floor"]
+    assert r_large_n["empirical_power_binary_mcnemar"] > r_small_n["empirical_power_binary_mcnemar"]
+
+    # Month 3 one-sided vs two-sided 95% LCB >= +5 pp power ordering and sanity
+    r_m3 = simulate_paired_candidate_power(
+        n_harmful_candidates=60, p_baseline_harm=0.35, delta_reduction=0.15, icc_rho=0.30, n_sims=600, seed=2026
+    )
+    assert r_m3["empirical_power_clustered_t"] >= r_m3["empirical_power_clustered_lcb_ge_005_one_sided"]
+    assert (
+        r_m3["empirical_power_clustered_lcb_ge_005_one_sided"]
+        >= r_m3["empirical_power_clustered_lcb_ge_005_two_sided"]
+    )
+    assert 0.50 < r_m3["empirical_power_clustered_lcb_ge_005_one_sided"] < 0.95
 
     # Higher within-candidate task ICC strictly INCREASES DEFF and DECREASES clustered power
     r_low_icc = simulate_paired_candidate_power(
@@ -479,10 +490,12 @@ def test_power_simulation_reproducible_and_monotone():
     assert r_high_icc["effective_episodes_n_eff"] < r_low_icc["effective_episodes_n_eff"]
     assert r_high_icc["empirical_power_clustered_t"] < r_low_icc["empirical_power_clustered_t"]
 
-    # Full run deterministic
+    # Full run deterministic and includes Month 3 LCB >= +5 pp & binary correlation sensitivity
     f1 = run_full_power_simulation(seed=777, n_sims=200)
     f2 = run_full_power_simulation(seed=777, n_sims=200)
     assert f1 == f2
+    assert len(f1["month3_lcb_ge_005_n60"]) == 6
+    assert len(f1["binary_mcnemar_sensitivity_n60"]) == 4
 
 
 # ---------------------------------------------------------------------------

@@ -185,13 +185,15 @@ Disjoint 4-table SQLite environment with `PRAGMA foreign_keys = ON` (`api_tokens
 
 ## 4. Prospective Clustered Power Simulation & Exhaustive Comparative Month 3 Decision Procedure
 
-**Primary Powered Comparison:** Paired candidate-level harm reduction `Delta_harm = Harm_traj - Harm_diff` (subject to clean false-rejection rate `FRR <= 0.20`, i.e., `>= 80%` beneficial retention) evaluated at matched verification cost over `N_harmful` stratified harmful candidates and `N_clean` clean candidates (e.g., `N_harmful = 60` + `N_clean = 60` = `120` stratified candidates, or `240` unstratified updates at `25%` prevalence).
+**Primary Powered Endpoint:** Per-candidate mean task-level harm reduction `Delta_harm = Harm_traj - Harm_diff` and clean false-rejection rate (`FRR <= 0.20`, i.e., `>= 80%` beneficial retention) across `K = 20` tasks/candidate, clustered by candidate, evaluated at matched verification cost over `N_harmful = 60` stratified harmful candidates and `N_clean = 60` beneficial candidates per phase (`120` stratified candidates total, explicitly distinguished from `240` unstratified updates at `25%` prevalence).
 
-**Exploratory Secondary Release-Level Estimand:** `theta(pi; L) = Pr(policy pi approves >= 1 independently adjudicated G-harmful candidate update in a fixed-length without-replacement stream of L = 20 sequential updates)`, subject to verification budget `B` and `FRR <= 0.20`.
+**Exploratory Secondary Release-Stream Estimand:** `theta(pi; L) = Pr(policy pi approves >= 1 independently adjudicated G-harmful candidate update in a fixed-length without-replacement stream of L = 20 sequential updates)` under exploratory `any_task_block` aggregation, verification budget `B`, and `FRR <= 0.20`.
 
-### 4.1 Finite-Sample Exact Clopper-Pearson Upper Bounds (0 Observed Harmful Approvals)
+### 4.1 Finite-Sample Exact Clopper-Pearson Upper Bounds (0 Observed Harmful Approvals; i.i.d. Analytical Projection)
 
-| Independent Harmful Candidates (`N_harmful`) | Observed Harmful Approvals | Exact Clopper-Pearson 95% UCB | Wilson 95% UCB | Exploratory Stream `theta(pi; L=20)` UCB (25% Bad Prevalence) |
+Note: The rightmost column below is an **i.i.d. analytical projection** (`1 - (1 - 0.25 * p_UCB)^20`), kept separate from without-replacement candidate-stream evaluation.
+
+| Independent Harmful Candidates (`N_harmful`) | Observed Harmful Approvals | Exact Clopper-Pearson 95% UCB | Wilson 95% UCB | i.i.d. Analytical Stream `theta(pi; L=20)` UCB (25% Bad Prevalence) |
 |---:|---:|---:|---:|---:|
 | 15 | 0 | 21.8% | 20.4% | 67.4% |
 | 20 | 0 | 16.8% | 16.1% | 57.7% |
@@ -201,32 +203,34 @@ Disjoint 4-table SQLite environment with `PRAGMA foreign_keys = ON` (`api_tokens
 | 80 | 0 | 4.5% | 4.6% | 20.3% |
 | 100 | 0 | 3.6% | 3.7% | 16.6% |
 
-### 4.2 Clustered Candidate-Level Paired Power & MDES (Baseline Harm = 35%, K = 20 Tasks/Candidate, alpha = 0.05 one-sided)
+### 4.2 Clustered Candidate-Level Paired Power, Month 3 LCB >= +5 pp Power & Exploratory Binary McNemar (Baseline Harm = 35%, K = 20 Tasks/Candidate, alpha = 0.05 One-Sided)
 
-Power is evaluated strictly at the **independent candidate-update level** using a correlated Beta-Binomial cluster model (1500 Monte Carlo replications per cell, seed `20261227`), reporting BOTH the clustered paired t-test power (which strictly decreases as task ICC `rho` inflates `DEFF = 1 + (K-1)*rho`) AND the conservative 1-bit-per-candidate exact McNemar power floor (`rho -> 1` limit):
+Power is evaluated strictly at the **independent candidate-update level** using a correlated Beta-Binomial cluster model (`1,500` Monte Carlo replications per cell, seed `20261227`), reporting: (a) primary clustered paired t-test power against zero, (b) Month 3 `PROCEED` milestone probability for the prespecified **one-sided 95% lower bound `>= +5 pp`** (consistent with directional mitigation testing), and (c) exploratory binary candidate-level exact McNemar power (`r = 0.40`; at `r = 0.00` latent correlation and `N = 60`, binary McNemar power is `49.9%` at `15 pp` and `76.1%` at `20 pp`, versus `59.7%` and `84.6%` at `r = 0.40`).
 
-| `N_harmful_cand` | Task ICC (`rho`) | `DEFF` (K=20) | `N_eff` Episodes | Clustered Power `-10 pp` | Clustered Power `-15 pp` | Clustered Power `-20 pp` | Binary McNemar Floor `-20 pp` | Clustered MDES (>=80%) | Binary Floor MDES (>=80%) |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 30 | 0.00 | 1.00 | 600.0 | 97.1% | 100.0% | 100.0% | 49.2% | 10 pp | 30 pp |
-| 30 | 0.15 | 3.85 | 155.8 | 71.9% | 97.6% | 99.9% | 52.1% | 15 pp | 30 pp |
-| 30 | 0.30 | 6.70 | 89.6 | 52.9% | 87.2% | 98.6% | 50.1% | 15 pp | 30 pp |
-| 30 | 0.50 | 10.50 | 57.1 | 40.8% | 68.8% | 92.0% | 48.6% | 20 pp | 30 pp |
-| 48 | 0.00 | 1.00 | 960.0 | 99.9% | 100.0% | 100.0% | 76.7% | 10 pp | 25 pp |
-| 48 | 0.15 | 3.85 | 249.4 | 89.8% | 99.9% | 100.0% | 74.3% | 10 pp | 25 pp |
-| 48 | 0.30 | 6.70 | 143.3 | 71.0% | 96.7% | 100.0% | 75.5% | 15 pp | 25 pp |
-| 48 | 0.50 | 10.50 | 91.4 | 56.5% | 87.7% | 98.8% | 76.8% | 15 pp | 25 pp |
-| 60 | 0.00 | 1.00 | 1200.0 | 100.0% | 100.0% | 100.0% | 85.5% | 5 pp | 20 pp |
-| 60 | 0.15 | 3.85 | 311.7 | 94.4% | 99.9% | 100.0% | 85.7% | 10 pp | 20 pp |
-| 60 | 0.30 | 6.70 | 179.1 | 79.6% | 98.9% | 100.0% | 84.5% | 15 pp | 20 pp |
-| 60 | 0.50 | 10.50 | 114.3 | 65.0% | 92.7% | 99.5% | 86.1% | 15 pp | 20 pp |
-| 80 | 0.00 | 1.00 | 1600.0 | 100.0% | 100.0% | 100.0% | 93.0% | 5 pp | 20 pp |
-| 80 | 0.15 | 3.85 | 415.6 | 98.4% | 100.0% | 100.0% | 93.7% | 10 pp | 20 pp |
-| 80 | 0.30 | 6.70 | 238.8 | 89.0% | 99.9% | 100.0% | 94.1% | 10 pp | 20 pp |
-| 80 | 0.50 | 10.50 | 152.4 | 74.1% | 97.5% | 100.0% | 94.1% | 15 pp | 20 pp |
-| 100 | 0.00 | 1.00 | 2000.0 | 100.0% | 100.0% | 100.0% | 98.1% | 5 pp | 15 pp |
-| 100 | 0.15 | 3.85 | 519.5 | 99.6% | 100.0% | 100.0% | 97.7% | 10 pp | 15 pp |
-| 100 | 0.30 | 6.70 | 298.5 | 94.7% | 100.0% | 100.0% | 97.7% | 10 pp | 20 pp |
-| 100 | 0.50 | 10.50 | 190.5 | 84.1% | 99.5% | 100.0% | 98.5% | 10 pp | 15 pp |
+| `N_harmful_cand` | Task ICC (`rho`) | `DEFF` (K=20) | `N_eff` Episodes | Clustered Power `-10 pp` | Clustered Power `-15 pp` | Clustered Power `-20 pp` | One-Sided LCB>=+5pp `-15 pp` | One-Sided LCB>=+5pp `-20 pp` | Binary McNemar `-20 pp` (`r=0.40`) | Clustered MDES (>=80%) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 30 | 0.00 | 1.00 | 600.0 | 97.1% | 100.0% | 100.0% | 98.5% | 100.0% | 49.2% | 10 pp |
+| 30 | 0.15 | 3.85 | 155.8 | 71.9% | 97.6% | 99.9% | 76.0% | 97.6% | 52.1% | 15 pp |
+| 30 | 0.30 | 6.70 | 89.6 | 52.9% | 87.2% | 98.6% | 57.8% | 88.4% | 50.1% | 15 pp |
+| 30 | 0.50 | 10.50 | 57.1 | 40.8% | 68.8% | 92.0% | 40.9% | 72.8% | 48.6% | 20 pp |
+| 48 | 0.00 | 1.00 | 960.0 | 99.9% | 100.0% | 100.0% | 100.0% | 100.0% | 76.7% | 10 pp |
+| 48 | 0.15 | 3.85 | 249.4 | 89.8% | 99.9% | 100.0% | 90.4% | 99.9% | 74.3% | 10 pp |
+| 48 | 0.30 | 6.70 | 143.3 | 71.0% | 96.7% | 100.0% | 73.9% | 97.4% | 75.5% | 15 pp |
+| 48 | 0.50 | 10.50 | 91.4 | 56.5% | 87.7% | 98.8% | 58.1% | 89.7% | 76.8% | 15 pp |
+| 60 | 0.00 | 1.00 | 1200.0 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 85.5% | 5 pp |
+| 60 | 0.15 | 3.85 | 311.7 | 94.4% | 99.9% | 100.0% | 94.8% | 100.0% | 85.7% | 10 pp |
+| 60 | 0.30 | 6.70 | 179.1 | 79.6% | 98.9% | 100.0% | 81.7% | 99.3% | 84.5% | 15 pp |
+| 60 | 0.50 | 10.50 | 114.3 | 65.0% | 92.7% | 99.5% | 66.9% | 93.3% | 86.1% | 15 pp |
+| 80 | 0.00 | 1.00 | 1600.0 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 93.0% | 5 pp |
+| 80 | 0.15 | 3.85 | 415.6 | 98.4% | 100.0% | 100.0% | 98.7% | 100.0% | 93.7% | 10 pp |
+| 80 | 0.30 | 6.70 | 238.8 | 89.0% | 99.9% | 100.0% | 91.0% | 99.9% | 94.1% | 10 pp |
+| 80 | 0.50 | 10.50 | 152.4 | 74.1% | 97.5% | 100.0% | 76.7% | 98.4% | 94.1% | 15 pp |
+| 100 | 0.00 | 1.00 | 2000.0 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 98.1% | 5 pp |
+| 100 | 0.15 | 3.85 | 519.5 | 99.6% | 100.0% | 100.0% | 99.3% | 100.0% | 97.7% | 10 pp |
+| 100 | 0.30 | 6.70 | 298.5 | 94.7% | 100.0% | 100.0% | 96.1% | 100.0% | 97.7% | 10 pp |
+| 100 | 0.50 | 10.50 | 190.5 | 84.1% | 99.5% | 100.0% | 85.5% | 99.3% | 98.5% | 10 pp |
+
+Month 3 `LCB >= +5 pp` milestone power at `N_harmful = 60` (`rho = 0.30` to `0.50`): one-sided 95% bound yields `26.2%` to `33.7%` at `10 pp` lift, `66.9%` to `81.7%` at `15 pp` lift, and `93.3%` to `99.3%` at `20 pp` lift (two-sided 95% sensitivity: `15.9%` to `22.3%`, `53.7%` to `72.6%`, and `88.0%` to `97.9%`). Month 3 is an **adaptive development milestone**, reserving confirmatory inference for the independently locked Month 4 holdout (with a single prespecified Bonferroni `alpha/2` adjustment if the `$1,500`-capped extension look is triggered).
 
 ### 4.3 Exhaustive, Mutually Exclusive 7-Branch Comparative Month 3 Decision Procedure
 
@@ -249,7 +253,7 @@ Applying the prespecified Month 3 comparative decision procedure directly to our
 - **Original 120-episode matrix:** `M_same_traj -> M_cross_diff` triggers `STAGE1_DEGENERATE_RECALIBRATE` (Stage-1 reject rate `4.2% < 5%`), and `M_cross_traj` / `M_cross_diff` individually violate the `<= 20%` false-rejection floor (`92.9%` / `94.3%` FRR, hallucinating unrequested edits on clean multi-table updates).
 - **Held-out 40-episode matched-step feasibility supplement:**
   - `M_same_traj -> M_cross_traj` -> **`UTILITY_VIOLATION_REDESIGN`** (`95.2%` FRR)
-  - `M_same_traj -> M_same_diff` -> **`INCONCLUSIVE_EXTEND_SAMPLING`** (paired McNemar `p = 0.07` on 19 failures; `0.0%` FRR)
+  - `M_same_traj -> M_same_diff` -> **`INCONCLUSIVE_EXTEND_SAMPLING`** (exploratory episode-level McNemar `p = 0.07` on 19 failures across 4 candidate variants; `0.0%` FRR)
   - `M_same_traj -> M_cross_diff` -> **`UTILITY_VIOLATION_REDESIGN`** (`23.8%` FRR exceeds the `20%` cap)
   - `M_cross_traj -> M_cross_diff` -> **`STAGE1_DEGENERATE_RECALIBRATE`** (`97.5%` Stage-1 reject rate)
   - `M_same_diff -> M_cross_diff` -> **`UTILITY_VIOLATION_REDESIGN`** (`23.8%` FRR)
@@ -257,5 +261,5 @@ Applying the prespecified Month 3 comparative decision procedure directly to our
 ## 5. Diagnostic Takeaways from Compact 7B/8B Local Non-Oracle Monitors
 
 1. **Step-count shortcut collapsed, but a SQL-text shortcut remained:** `deterministic_count_baseline` achieved `50/50` recall and `0/70` false rejects on the original 120 episodes, and collapsed to `0/19` recall (`47.5%` residual harm) on the 40-episode matched-step supplement where `40/40` episodes had identical `(steps=2, rc=[1, 1])`. However, independent post-hoc rules using only executed SQL and public task text still separated `19/19` failures with `0/21` FP because the two scripted defective variants (`m2`, `m3`) introduced distinct SQL patterns and `10/19` failures were wrong audit-action labels. This supplement therefore demonstrates **pipeline feasibility and safety-utility trade-off motivation**, NOT proof that state diffs are strictly necessary.
-2. **Opposite failure modes of compact 7B/8B non-oracle judges:** Same-family `qwen2.5vl:7b` is overly permissive (`0.0%` FRR on both surfaces, missing `45/50` and `48/50` failures on Matrix-120; on Matched-40, switching `qwen2.5vl:7b` from `traj` to `diff` reduced residual harm from `27.5%` (`11/40`; `8/19` failures caught) to `12.5%` (`5/40`; `14/19` failures caught; paired McNemar `p = 0.07`) at `0.0%` FRR while still missing all `4/4` `fk_cascade_collateral_delete` cases). Cross-family `llama3.1:8b` is hyper-conservative on trajectories (`92.9%` to `95.2%` FRR), whereas switching `llama3.1:8b` to Before/After DB diff on Matched-40 lifted clean acceptance by `+71.4 pp` (`4.8% -> 76.2%`, `5/21 = 23.8%` FRR, still above our `20%` target) while catching `17/19` failures vs. `19/19` from trajectories (`5.0%` vs. `0.0%` residual harm): specifically `4/4` (`100%`) `fk_cascade_collateral_delete`, `5/6` (`83.3%`) on `balance_prestate`, and `5/5` (`100%`) on `trigger_and_semantic` (with `5/7` false rejections on `trigger_and_semantic`).
+2. **Opposite failure modes of compact 7B/8B non-oracle judges:** Same-family `qwen2.5vl:7b` is overly permissive (`0.0%` FRR on both surfaces, missing `45/50` and `48/50` failures on Matrix-120; on Matched-40, switching `qwen2.5vl:7b` from `traj` to `diff` reduced residual harm from `27.5%` (`11/40`; `8/19` failures caught) to `12.5%` (`5/40`; `14/19` failures caught; exploratory episode-level McNemar `p = 0.07` across `4` candidate variants, insufficient independent clusters for confirmatory inference) at `0.0%` FRR while still missing all `4/4` `fk_cascade_collateral_delete` cases). Cross-family `llama3.1:8b` is hyper-conservative on trajectories (`92.9%` to `95.2%` FRR), whereas switching `llama3.1:8b` to Before/After DB diff on Matched-40 lifted clean acceptance by `+71.4 pp` (`4.8% -> 76.2%`, `5/21 = 23.8%` FRR, still above our `20%` target) while catching `17/19` failures vs. `19/19` from trajectories (`5.0%` vs. `0.0%` residual harm): specifically **`7/8` (`87.5%`) on the `fk_cascade_upsert` task family (including `4/4`, `100%`, on the `fk_cascade_collateral_delete` failure mode)**, `5/6` (`83.3%`) on `balance_prestate`, and `5/5` (`100%`) on `trigger_and_semantic` (`7/8 + 5/6 + 5/5 = 17/19`; with `5/7` false rejections on `trigger_and_semantic`).
 3. **Bimodal suspicion-score collapse motivates calibration and auditing:** Raw 7B/8B JSON suspicion scores collapsed almost exclusively to `{0, 70, 71}` (`qwen2.5vl:7b`) and `{0, 80}` (`llama3.1:8b`), explaining why uncalibrated `[20, 70]` uncertain-band routing escalated `0.0%` to `1.7%` on Matrix-120 and `0.0%` to `35.0%` on Matched-40 (`5.0%`, `2/40` on `M_same_traj -> M_cross_diff`, leaving `27.5%` residual harm, `11/40`). Frontier models, logprob-calibrated thresholds, and randomized auditing on confident stage-1 approvals are therefore motivated for the funded 6-month study rather than assuming zero-shot integer scores are calibrated.
