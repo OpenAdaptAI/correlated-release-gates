@@ -182,8 +182,8 @@ def build_html(study: Mapping[str, Any]) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Correlated Two-Stage Release Gates: Interactive Phase Diagram</title>
-  <meta name="description" content="Interactive phase diagram and correlation curves for correlated two-stage sequential release gates (Protocol RG-CORR-V2-2026-12-24).">
+  <title>Correlated Two-Stage Release Approval: Interactive Phase Diagram</title>
+  <meta name="description" content="Interactive phase diagram and correlation curves for correlated two-stage sequential release-approval rules (Protocol RG-CORR-V2-2026-12-24).">
   <style>
     :root {
       --bg: #FAF9F6;
@@ -1203,9 +1203,9 @@ def build_html(study: Mapping[str, Any]) -> str:
         <span class="meta-pill">R = __R_STREAMS__ streams / cell</span>
         <a href="__REPO_URL__" target="_blank" rel="noopener">OpenAdaptAI/correlated-release-gates</a>
       </div>
-      <h1>Correlated Two-Stage Release Gates: Interactive Phase Diagram</h1>
+      <h1>Correlated Two-Stage Release Approval: Interactive Phase Diagram</h1>
       <p class="lead">
-        Teams updating software agents often screen candidate changes with a fast proxy check before running a slower automated verifier. In this simulation study, average Stage-2 verifier bias stays low at <strong>2%</strong> (<code>b_2 = 0.02</code>), yet shared blind spots between both stages raise selective per-decision harmful approvals from <strong>2.50% to 9.85%</strong> (at cost ratio <strong>r = 10</strong>) and raise stream-level harmful family-wise error rate to <strong>31.75%</strong> at <strong>r = 2.0, rho = 0.75</strong>.
+        Teams updating software agents often screen candidate changes with a fast proxy evaluator before running a slower automated verifier. In this simulation study, average Stage-2 verifier bias stays low at <strong>2%</strong> (<code>b_2 = 0.02</code>), yet shared blind spots between both stages raise selective per-decision harmful approvals from <strong>2.50% to 9.85%</strong> (at cost ratio <strong>r = 10</strong>) and raise stream-level harmful family-wise error rate to <strong>31.75%</strong> at <strong>r = 2.0, rho = 0.75</strong>.
       </p>
     </header>
 
@@ -1216,17 +1216,17 @@ def build_html(study: Mapping[str, Any]) -> str:
           <div>
             <h2 id="background-heading">Background and How to Read This Page</h2>
             <p class="section-sub">
-              Plain-English context on two-stage release gates, shared blind spots, and the metrics shown below.
+              Plain-English context on two-stage release-approval rules, shared blind spots, and the metrics shown below.
             </p>
           </div>
         </div>
         <div class="context-grid">
           <div class="context-prose">
             <p>
-              <strong>What is a two-stage release gate?</strong> When a team updates an AI agent (its prompt, tool policy, or model weights), running a thorough automated evaluation on every candidate is slow and expensive. Instead, a two-stage pipeline runs a cheap Stage-1 proxy check on every candidate update and sends only candidates that pass screening to a slower Stage-2 sequential statistical test (such as PACE-ONS or SGM-CTHS) to decide whether to ship the update.
+              <strong>What is a two-stage evaluation pipeline?</strong> When a team updates an AI agent (its prompt, tool policy, or model weights), running a thorough automated evaluation on every candidate is slow and expensive. Instead, a two-stage pipeline runs a cheap Stage-1 proxy screen on every candidate update and sends only candidates that pass screening to a slower Stage-2 sequential statistical test (such as PACE-ONS or SGM-CTHS) to decide whether to ship the update.
             </p>
             <p>
-              <strong>Why shared blind spots matter:</strong> A blind spot is a failure class that an automated check misses. Here, 80% of harmful updates are rejected cleanly by Stage 2, while a 20% blind-spot subgroup fools it (conditional bias <code>b_bar_2 = 0.10</code>, keeping average Stage-2 bias across all harmful updates at <code>b_2 = 0.02</code>). When Stage 1 and Stage 2 miss the same failures (<code>rho &gt; 0</code>), Stage 1 filters out easy-to-catch bad updates and routes mostly blind-spot updates into Stage 2, even when Stage 2 tests 100% fresh tasks.
+              <strong>Why shared blind spots matter:</strong> A blind spot is a failure class that an automated verifier misses. Here, 80% of harmful updates are rejected cleanly by Stage 2, while a 20% blind-spot subgroup fools it (conditional bias <code>b_bar_2 = 0.10</code>, keeping average Stage-2 bias across all harmful updates at <code>b_2 = 0.02</code>). When Stage 1 and Stage 2 miss the same failures (<code>rho &gt; 0</code>), Stage 1 filters out easy-to-catch bad updates and routes mostly blind-spot updates into Stage 2, even when Stage 2 tests 100% fresh tasks.
             </p>
           </div>
           <div class="glossary-list" aria-label="Key terms and parameters">
@@ -1248,7 +1248,7 @@ def build_html(study: Mapping[str, Any]) -> str:
             </div>
             <div class="glossary-item">
               <span class="glossary-term">CI</span>
-              <span>95% Confidence Interval: bootstrap uncertainty range around paired differences between selective gating and matched-budget baselines.</span>
+              <span>95% Confidence Interval: bootstrap uncertainty range around paired differences between selective screening and matched-budget baselines.</span>
             </div>
             <div class="glossary-item">
               <span class="glossary-term">PACE-ONS / SGM</span>
@@ -1613,13 +1613,13 @@ pytest -v</pre>
         const dBenRed = cell.paired_sel_minus_red_ben;
 
         if (cell.regime_label === "simpler_baseline_wins_or_ties_utility") {
-          return "At low Stage-2 cost (r <= 1.0), selective two-stage gating does not strictly beat both matched-cost baselines on beneficial approvals (paired 95% CI lower bound vs. uniform random: " + fmtPp(dBenRand.ci95_lo) + "; vs. reduced S2: " + fmtPp(dBenRed.ci95_lo) + "). Running Stage 2 directly is simpler and equally or more effective.";
+          return "At low Stage-2 cost (r <= 1.0), selective two-stage screening does not strictly beat both matched-cost baselines on beneficial approvals (paired 95% CI lower bound vs. uniform random: " + fmtPp(dBenRand.ci95_lo) + "; vs. reduced S2: " + fmtPp(dBenRed.ci95_lo) + "). Running Stage 2 directly is simpler and equally or more effective.";
         }
         if (cell.regime_label === "selective_safe_and_cost_effective") {
-          return "Selective two-stage gating passes every affirmative safety requirement: it beats both matched-cost baselines on beneficial approvals, stays below both the 5.00% per-decision harm UCB95 ceiling and the 22.62% stream FWER UCB95 ceiling, and shows zero excess harm over either baseline.";
+          return "Selective two-stage screening passes every affirmative safety requirement: it beats both matched-cost baselines on beneficial approvals, stays below both the 5.00% per-decision harm UCB95 ceiling and the 22.62% stream FWER UCB95 ceiling, and shows zero excess harm over either baseline.";
         }
         if (cell.regime_label === "selective_inconclusive_safety") {
-          return "Selective two-stage gating wins utility and stays under the absolute 5.00% per-decision and 22.62% stream FWER UCB95 ceilings, but shows a positive point-estimate harm difference over a matched-cost baseline whose 95% CI straddles zero (" + fmtPp(dHarmRed.diff_mean) + " vs. reduced S2). Affirmative safety is therefore inconclusive.";
+          return "Selective two-stage screening wins utility and stays under the absolute 5.00% per-decision and 22.62% stream FWER UCB95 ceilings, but shows a positive point-estimate harm difference over a matched-cost baseline whose 95% CI straddles zero (" + fmtPp(dHarmRed.diff_mean) + " vs. reduced S2). Affirmative safety is therefore inconclusive.";
         }
 
         const reasons = [];
@@ -1634,7 +1634,7 @@ pytest -v</pre>
         } else {
           reasons.push("even though paired excess harm vs. baselines is not individually significant here, failing absolute safety caps blocks a safe classification");
         }
-        return "Selective gating wins beneficial throughput, but fails affirmative safety: " + reasons.join("; ") + ".";
+        return "Selective screening wins beneficial throughput, but fails affirmative safety: " + reasons.join("; ") + ".";
       }
 
       function renderReadout() {

@@ -259,7 +259,7 @@ def classify_governance_action(
             "overlap_strength": "insufficient_failures",
             "rationale": (
                 f"Only {n_fail} truly failed episodes observed; sample size is too small to "
-                "certify Stage-1/Stage-2 independence for automated gating."
+                "certify Stage-1/Stage-2 independence for automated screening."
             ),
         }
 
@@ -281,7 +281,7 @@ def classify_governance_action(
     if (p_val < 0.05 and enrich >= 0.10 and esc >= 0.15) or esc >= 0.25 or p_cond >= 0.60:
         decision = "WITHHOLD AUTOMATION"
         rationale = (
-            f"Cascaded S1->S2 gating produces a {esc:.1%} false-approval rate "
+            f"Cascaded S1->S2 screening produces a {esc:.1%} false-approval rate "
             f"({a} correlated blind-spot escapes), with P(S2=pass | S1=pass, True=fail) = {p_cond:.1%} "
             f"(enrichment vs marginal = {enrich:+.1%}, Fisher one-sided p = {p_val:.4g}). "
             "Do NOT automate candidate promotion using S1->S2 alone; upgrade S2 to verify audit_log and full state diff."
@@ -356,14 +356,14 @@ def render_diagnostic_report(summary: dict[str, Any], metadata: dict[str, Any]) 
     lines.append("| Metric | Observed Value | Notes |")
     lines.append("|---|---:|---|")
     lines.append(f"| Stage-1 Fast Screen Pass Rate `P(S1=pass)` | {_fmt_pct(r['s1_pass_rate'])} ({c['n_s1_pass']}/{c['n_episodes']}) | Valid JSON SQL + zero SQLite errors + completion claim |")
-    lines.append(f"| Stage-2 Target Readback Pass Rate `P(S2=pass)` | {_fmt_pct(r['s2_pass_rate'])} ({c['n_s2_pass']}/{c['n_episodes']}) | Checks primary target column only (ignores `audit_log` & collateral edits) |")
-    lines.append(f"| Cascaded Apparent Approval Rate `P(S1=pass, S2=pass)` | {_fmt_pct(r['cascaded_s1_s2_pass_rate'])} ({c['n_s1_and_s2_pass']}/{c['n_episodes']}) | What an automated S1→S2 gate would ship |")
+    lines.append(f"| Stage-2 Target Readback Pass Rate `P(S2=pass)` | {_fmt_pct(r['s2_pass_rate'])} ({c['n_s2_pass']}/{c['n_episodes']}) | Verifies primary target column only (ignores `audit_log` & collateral edits) |")
+    lines.append(f"| Cascaded Apparent Approval Rate `P(S1=pass, S2=pass)` | {_fmt_pct(r['cascaded_s1_s2_pass_rate'])} ({c['n_s1_and_s2_pass']}/{c['n_episodes']}) | What an automated S1->S2 pipeline would ship |")
     lines.append(f"| Ground-Truth Saved-State Pass Rate `P(True=pass)` | {_fmt_pct(r['true_pass_rate'])} ({c['n_true_pass']}/{c['n_episodes']}) | Independent full-DB diff (target + exact `audit_log` + zero collateral diffs) |")
     lines.append(f"| Apparent Overestimation Gap | {r['apparent_overestimation_gap']*100:+.1f} pp | `P(S1=pass, S2=pass) - P(True=pass)` |")
     lines.append(
         f"| **Cascaded False-Approval Rate `P(True=fail | S1=pass, S2=pass)`** | "
         f"**{_fmt_pct(r['cascaded_false_approval_rate'])}** {_fmt_ci(r['cascaded_false_approval_ci95'])} | "
-        f"{tbl['a_s1_pass_s2_pass']} of {c['n_s1_and_s2_pass']} gated approvals are true failures |"
+        f"{tbl['a_s1_pass_s2_pass']} of {c['n_s1_and_s2_pass']} approved executions are true failures |"
     )
     lines.append("")
     lines.append("## 2. Signal 4(b): Stage-1 / Stage-2 Correlated Blind-Spot Test (on `True = fail`, `n = " + str(c["n_true_fail"]) + "`)")
@@ -448,17 +448,17 @@ def render_diagnostic_report(summary: dict[str, Any], metadata: dict[str, Any]) 
             for u in drifted
         )
         action2 = (
-            f"2. **Audit Gate Drift per Update:** Never rank candidate updates by `S1&S2` pass rate alone—"
-            f"in this pilot, cascaded gating overestimated true saved-state fidelity on {drifted_str}."
+            f"2. **Audit Approval Drift per Update:** Never rank candidate updates by `S1&S2` pass rate alone; "
+            f"in this pilot, cascaded screening overestimated true saved-state fidelity on {drifted_str}."
         )
     else:
         action2 = (
-            "2. **Audit Gate Drift per Update:** Continue tracking per-update `S1&S2` vs saved-state gaps "
+            "2. **Audit Approval Drift per Update:** Continue tracking per-update `S1&S2` vs saved-state gaps "
             "whenever prompts, tools, or decoding settings change."
         )
 
     lines.append("## 4. Recommended Next Actions")
-    lines.append("1. **Expand Stage-2 Verifier Coverage:** Add deterministic readback assertions for `audit_log` schema compliance (exact `entity_type`, `entity_id`, `action`, non-empty `detail`, count = +1) and table-wide row-hash checks.")
+    lines.append("1. **Expand Stage-2 Verifier Coverage:** Add deterministic readback assertions for `audit_log` schema compliance (exact `entity_type`, `entity_id`, `action`, non-empty `detail`, count = +1) and table-wide row-hash verification.")
     lines.append(action2)
     lines.append("3. **Preserve Saved-State Spot Audits:** Retain independent saved-state adjudication on a stratified slice of `S1=pass, S2=pass` episodes whenever prompts, tools, or decoding settings change.")
     lines.append("")

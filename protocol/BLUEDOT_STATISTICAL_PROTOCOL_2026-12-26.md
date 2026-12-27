@@ -1,4 +1,4 @@
-# Companion Statistical Protocol: Correlated Verifier Errors in Two-Stage Automated Agent Release Gates
+# Companion Statistical Protocol: Correlated Verifier Errors in Two-Stage Automated Agent Release Approval
 
 This protocol accompanies the BlueDot Impact Seed Grant technical memo. Posted at https://github.com/OpenAdaptAI/correlated-release-gates/blob/main/protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md. It specifies all notation, statistical estimators, power calculations, sampling partitions, joint-error replay validation criteria, exploratory operating-zone cutoffs, itemized compute lines, and completed simulation baselines.
 
@@ -62,7 +62,7 @@ I track three distinct error categories:
 
 ## 2. Core Methods, Flagship Mitigations, and H1 Calibration Test
 
-To protect the 468 to 520 hour budget and avoid scope bloat, I drop the four optional stretch gates and focus on **four core release gates**, **five reference controls** (reduced-sample single-stage Stage 2 `N_max^red`, bounded IPW auditing `pi_min = 0.05`, clipped proxy-assisted control-variate baseline, accept-all, and reject-all), and **two flagship mitigation strategies** (hybrid randomized audit allocation and diverse second-verifier pairing).
+To protect the 468 to 520 hour budget and avoid scope bloat, I drop the four optional stretch methods and focus on **four core decision rules**, **five reference controls** (reduced-sample single-stage Stage 2 `N_max^red`, bounded IPW auditing `pi_min = 0.05`, clipped proxy-assisted control-variate baseline, accept-all, and reject-all), and **two flagship mitigation strategies** (hybrid randomized audit allocation and diverse second-verifier pairing).
 
 | Role and Method | Reference | Core Mechanism and Hyperparameters | Error Controlled Under Assumptions |
 |---|---|---|---|
@@ -80,7 +80,7 @@ To protect the 468 to 520 hour budget and avoid scope bloat, I drop the four opt
 
 ---
 
-## 3. Correlated Blind-Spot Model, Verifier Diversity, Sampling, and Continuation Gate
+## 3. Correlated Blind-Spot Model, Verifier Diversity, Sampling, and Continuation Criterion
 
 ### 3.1 Enrichment Identity, Conditional Independence, and Impossibility Boundary
 
@@ -121,29 +121,29 @@ The core Month 3 cohort evaluates **160 candidate updates** (80 per domain: 50 o
 
 **Two-wave generation and replenishment rule.** Target composition is 160 core updates: at least 80 naturally degraded updates (`>= 40` per domain), up to 60 ordinary acceptable or neutral updates, and 20 separately tracked deliberate fault-injection updates (10 per domain). Wave 1 runs **120 ordinary updates (60 per domain)** plus **20 fault-injection updates** (140 total), reserving **20 ordinary Wave-2 slots (10 per domain)**. If Wave 1 yields fewer than 40 naturally degraded updates in a domain, Wave 2 uses that domain's 10 reserved slots for targeted natural perturbations (such as heavier quantization or stricter tool constraints); otherwise Wave 2 fills those 10 slots with acceptable or neutral updates, keeping the total strictly at 160. Deliberate fault injections never count toward the 80-update natural target or Month 3 continuation. If fewer than 40 naturally degraded updates per domain (80 total) still occur after Wave 2, I report exact achieved `M_harm` and achieved power transparently.
 
-### 3.4 Month 3 Continuation Gate: Signal 4(b) Sole Scientific Overlap Test
+### 3.4 Month 3 Continuation Criterion: Signal 4(b) Sole Scientific Overlap Test
 
 **Why Signal 4(a) is demoted to descriptive only.** Computing update-level bias correlation `r_hat = Corr(beta_hat_1, beta_hat_2)` subtracts the same finite-sample `D^true` from both `D^(1)` and `D^(2)`, creating shared-noise correlation even between completely independent verifiers (`12%` to `35%` false positives under constant effects and `40%` to `98%` under heterogeneous effects). Consequently, `r_hat` is never used for continuation.
 
-**Sole scientific continuation gate (Signal 4(b)).** Month 3 continues to Months 4 to 6 ONLY if **BOTH** of the following hold on ordinary (natural) updates (deliberate fault injections never count):
+**Sole scientific continuation criterion (Signal 4(b)).** Month 3 continues to Months 4 to 6 ONLY if **BOTH** of the following hold on ordinary (natural) updates (deliberate fault injections never count):
 
-1. **Primary overlap gate (Signal 4(b), mandatory):** Across truly failed candidate tasks (`Y_cand^true = 0`) in the cross-fitted ordinary naturally degraded cohort (tested across the pre-specified realistic Stage-1/Stage-2 pairs, family-wise adjusted across primary pairs), conditional Stage-2 false-pass enrichment `e_overlap = P(Y_cand^(2) = 1 given Y_cand^(1) = 1, Y_cand^true = 0) - P(Y_cand^(2) = 1 given Y_cand^true = 0)` satisfies **`e_overlap >= 5.0` percentage points AND one-sided 95% LCB `> 0`** (equivalently odds ratio `OR_overlap > 1` with 95% LCB `> 1`), using update-clustered bootstrap and influence-function SEs. Signal 4(b) must also hold when restricted to failed tasks where the agent's tool actions actually executed (excluding output-format and parser crashes).
+1. **Primary overlap criterion (Signal 4(b), mandatory):** Across truly failed candidate tasks (`Y_cand^true = 0`) in the cross-fitted ordinary naturally degraded cohort (tested across the pre-specified realistic Stage-1/Stage-2 pairs, family-wise adjusted across primary pairs), conditional Stage-2 false-pass enrichment `e_overlap = P(Y_cand^(2) = 1 given Y_cand^(1) = 1, Y_cand^true = 0) - P(Y_cand^(2) = 1 given Y_cand^true = 0)` satisfies **`e_overlap >= 5.0` percentage points AND one-sided 95% LCB `> 0`** (equivalently odds ratio `OR_overlap > 1` with 95% LCB `> 1`), using update-clustered bootstrap and influence-function SEs. Signal 4(b) must also hold when restricted to failed tasks where the agent's tool actions actually executed (excluding output-format and parser crashes).
 2. **Preliminary replay validation:** The Pool A1-fitted simulator passes the directional replay screen on fresh disjoint Pool B1 tasks (or one Pool B2 recalibration run) in Section 4.1.
 
 **Secondary/descriptive diagnostics (never govern continuation).** Proxy inflation, workload shift, excess covert policy violations above the shared incumbent, and error-in-variables-corrected update-level `r_hat` are logged strictly as descriptive diagnostics. Month 3 can **never** continue on workload shift, proxy inflation, or violations alone if Signal 4(b) shared blind spots are absent.
 
 | Signal and Role | Quantity and Threshold | Analysis Population | Uncertainty Method |
 |---|---|---|---|
-| **Primary Gate: Signal 4(b) task-level blind-spot overlap** | `e_overlap >= 5.0` pp AND one-sided 95% LCB `> 0` (also report `OR_overlap` and 95% CI); must also hold on executed tool-action failures (excluding format/parser crashes) | Cross-fitted naturally degraded ordinary cohort (`M_harm >= 80`), truly failed tasks `Y_cand^true = 0` (~8,000 tasks) | Update-clustered bootstrap and influence-function SE |
+| **Primary Criterion: Signal 4(b) task-level blind-spot overlap** | `e_overlap >= 5.0` pp AND one-sided 95% LCB `> 0` (also report `OR_overlap` and 95% CI); must also hold on executed tool-action failures (excluding format/parser crashes) | Cross-fitted naturally degraded ordinary cohort (`M_harm >= 80`), truly failed tasks `Y_cand^true = 0` (~8,000 tasks) | Update-clustered bootstrap and influence-function SE |
 | **Descriptive: Signal 4(a) update-level bias correlation** | Split-sample / EIV-corrected `r_hat` (never governs continuation) | Cross-fitted naturally degraded ordinary cohort | Update-clustered bootstrap |
 | **Descriptive: Signal 1 Stage-1 proxy inflation** | Cross-fitted `E[D^(1) - D^true]` (`>= 3.0` pp reference) | Cross-fitted naturally degraded ordinary cohort | Two-level update/incumbent bootstrap |
 | **Descriptive: Signal 2 workload shift** | Offline-minus-deployment drop (`>= 3.0` pp reference) | All 140 ordinary updates in shift evaluation | Two-level update/incumbent bootstrap |
 | **Descriptive: Signal 3 excess covert violations** | Verified violation rate excess over shared incumbent (`>= 1.0` pp AND 95% LCB `> 0.5` pp + manual confirmation) | All 140 ordinary updates passing task scoring | Update-clustered paired bootstrap |
 
 **Monte Carlo power and Type-I error of Signal 4(b) (`M_harm = 80`, `n = 200` Pool A1 tasks, `5,000` reps).**
-- **Under the independent-verifier null (`e_overlap = 0`, `rho_latent = 0`):** One-sided 95% LCB `> 0` alone holds at `3.6%` to `5.1%` Type-I error (eliminating the `12%` to `98%` Signal 4(a) false-positive bug), and the full continuation gate (`e_overlap >= 5.0` pp AND 95% LCB `> 0`) has Type-I error **`<= 0.1%`**.
+- **Under the independent-verifier null (`e_overlap = 0`, `rho_latent = 0`):** One-sided 95% LCB `> 0` alone holds at `3.6%` to `5.1%` Type-I error (eliminating the `12%` to `98%` Signal 4(a) false-positive bug), and the full continuation criterion (`e_overlap >= 5.0` pp AND 95% LCB `> 0`) has Type-I error **`<= 0.1%`**.
 - **Power under direct task-level shared blind spots (`p_1 = 0.15, p_2 = 0.10` on failed tasks):** `99.5%` power at `e_overlap = 7.5` pp and `> 99.9%` at `10.0` pp (`49.3%` right on the `5.0` pp boundary, where `LCB > 0` fires `100%`).
-- **Power under pure update-level Mechanism B (`pi_1 = pi_2 = 0.20, b_bar_1 = 0.15, b_bar_2 = 0.10`, `rho_task = 0`):** Theoretical `e_overlap` equals `4.36` pp at `rho_latent = 0.50` (`32.2%` pass `>= 5.0` pp; `88.3%` pass `LCB > 0`), `6.55` pp at `rho_latent = 0.75` (**`81.8%`** pass full gate), and `8.73` pp at `rho_latent = 1.00` (**`99.4%`** pass full gate).
+- **Power under pure update-level Mechanism B (`pi_1 = pi_2 = 0.20, b_bar_1 = 0.15, b_bar_2 = 0.10`, `rho_task = 0`):** Theoretical `e_overlap` equals `4.36` pp at `rho_latent = 0.50` (`32.2%` pass `>= 5.0` pp; `88.3%` pass `LCB > 0`), `6.55` pp at `rho_latent = 0.75` (**`81.8%`** pass full criterion), and `8.73` pp at `rho_latent = 1.00` (**`99.4%`** pass full criterion).
 
 **Meaning of a negative result (Month 3 stop).** Stopping at Month 3 does not establish overlap >= 5 pp (or replay failed), leaving a clean null dataset; establishing overlap strictly below 5 pp requires a 95% upper confidence bound below 5 pp. On a Month 3 stop, I publish both SQLite environments, the validated adjudicator, all 180 live updates (160 core + 20 frontier) rescored across all four verifier configurations, and all analysis code, and return **all unspent funds (estimated around $17,500)**.
 
@@ -196,39 +196,39 @@ Month 4 tests 20,000 new candidate-incumbent pairs (40,000 live runs + 260 buffe
 
 **Criterion 3: Conditional Stage-2 error given Stage-1 pass TOST (`+-3.5` pp, `alpha = 0.05`, `~1,500` passed tasks/cell).** Fixed reference (`Var <= 0.09`): `99.6%` single-cell and `98.4%` joint-4 power (two-sample sensitivity: `87.9%` / `59.7%`).
 
-**Criterion 4: Stopping-time agreement.** Each cell's 5,000 tasks split into 10 disjoint 500-task blocks (40 blocks pooled), running PACE-ONS (`N_max = 500`, `delta = +5` pp, `d_pair = 0.20`). Primary gate: pooled 40-block mean stopping-time ratio inside `[0.85, 1.18]` (`98.5%` pass under zero mismatch; block-bootstrap 95% CIs, median, and IQR reported). Per-cell 10-block ratio inside `[0.75, 1.33]` is reported as a descriptive flag (`96.7%` single-cell).
+**Criterion 4: Stopping-time agreement.** Each cell's 5,000 tasks split into 10 disjoint 500-task blocks (40 blocks pooled), running PACE-ONS (`N_max = 500`, `delta = +5` pp, `d_pair = 0.20`). Primary validation criterion: pooled 40-block mean stopping-time ratio inside `[0.85, 1.18]` (`98.5%` pass under zero mismatch; block-bootstrap 95% CIs, median, and IQR reported). Per-cell 10-block ratio inside `[0.75, 1.33]` is reported as a descriptive flag (`96.7%` single-cell).
 
 **Criterion 5 (New): Joint error distribution and selection enrichment TOST (`alpha = 0.05`).** Directly validates the shared-error mechanism on truly failed candidate tasks (`Y_cand^true = 0`, `~2,500` failed tasks/cell; `~375` Stage-1-passed failed tasks/cell):
 - **Per-cell joint false-pass probability `P(Y^(1) = 1, Y^(2) = 1 given Y^true = 0)` TOST (`+-2.5` pp):** At `SE <= 0.60` pp (`p <= 0.10`), single-cell power is `98.8%` and 4-cell joint power is `95.4%`.
 - **Pooled 4-cell conditional overlap enrichment `e_overlap` TOST (`+-4.0` pp):** Across `~1,500` Stage-1-passed failed tasks (`SE ~ 1.08` pp), pooled TOST power is `96.2%`. I also report empirical vs simulated update-level Stage-1 screening pass enrichment (`s_1 / s_0`) descriptively.
 
-**Combined Month 4 primary gate pass probability (zero bias, `d_pair = 0.20`, fixed reference):** Across all 5 criteria (`16` per-cell TOSTs + pooled `e_overlap` TOST + pooled 40-block stopping-time ratio), the strict union lower bound is **`79.9%`** (**`81.6%`** under cell independence).
+**Combined Month 4 primary validation criterion pass probability (zero bias, `d_pair = 0.20`, fixed reference):** Across all 5 criteria (`16` per-cell TOSTs + pooled `e_overlap` TOST + pooled 40-block stopping-time ratio), the strict union lower bound is **`79.9%`** (**`81.6%`** under cell independence).
 
 **Exact failure rule.** If any of Criteria 1, 2, 3, or 5 fails in a `(domain, model family)` stratum, that stratum loses simulation-based recommendations, receives **Insufficient Evidence** in Month 5 (strictly prohibiting pooled **Qualified** status across strata), and restricts conclusions to live data. If Criterion 4 fails globally, stopping-time conclusions restrict to live runs.
 
 ### 4.3 Month 5 Prospective Freezing, Stream Construction, and Exploratory Operating Zones
 
-**Prospective comparator freezing.** Before inspecting Pool A2, I freeze three settings on `R = 500` simulated development streams built from Pool A1: regime-matched Stage-1 cutoff `tau(q)` (plus causal online unlabeled-quantile sensitivity), primary operating cap `q* <= 50%` per `(gate, regime)`, and comparator budgets `q_rand` and `N_max^red`. Frozen settings are evaluated without adjustment on locked Pool A2.
+**Prospective comparator freezing.** Before inspecting Pool A2, I freeze three settings on `R = 500` simulated development streams built from Pool A1: regime-matched Stage-1 cutoff `tau(q)` (plus causal online unlabeled-quantile sensitivity), primary operating cap `q* <= 50%` per `(method, regime)`, and comparator budgets `q_rand` and `N_max^red`. Frozen settings are evaluated without adjustment on locked Pool A2.
 
 **Matched-utility mitigation comparison (resolving 6.29 vs 6.33).** Alongside cost-matched comparisons at empirically measured `(r, c_esc)`, Month 5 directly compares pure selective screening, **Mitigation A (hybrid 20% to 30% randomized audit allocation)**, and **Mitigation B (diverse Stage-2 verifier)** at **matched beneficial approval rate (matched utility)**, reporting harmful FWER reduction, per-decision harm reduction, and net cost per prevented harmful approval.
 
 **Honest scope: exploratory operating-zone characterization and fresh-task construction.** Month 5 held-out simulation rests on the **12 deeply profiled anchor updates** evaluated on locked Pool A2 (`1,400` held-out tasks/domain, or `2` to `4` anchor updates per `(domain, model family)` stratum). Because 12 updates cannot establish a general field certification, Month 5 is explicitly labeled **exploratory operating-zone characterization**, complemented by **whole-update leave-one-update-out validation** across the 160 Month 3 core updates and the 10-update Pool A2 frontier slice to test prospective diagnostic calibration on unseen updates.
 
 - **Exact fresh-task construction from Pool A2 (`1,400` tasks/domain):** Nonparametric empirical replay partitions Pool A2 into disjoint `N_1 = 400` Stage-1 screening tasks and `N_max = 1,000` fresh Stage-2 confirmation tasks (`400 + 1,000 = 1,400`, zero task reuse, `gamma = 0`). For `N_1 = 500` / SGM `N_max = 1,200` sweeps exceeding 1,400 unique tasks, streams draw from the Month 4 validated semi-parametric replay generator anchored to Pool A2 empirical task-verdict tables, with nonparametric `400 + 1,000` empirical replay reported side-by-side.
-- **Conservative update- and task-clustered bounds:** Primary pooled characterization draws `250` stratified streams per valid stratum (`1,000` pooled streams across `12` core `(gate, regime)` cells: `4` core gates x `3` stress regimes: screening bias with empirical overlap, workload shift, and covert policy violations; secondary per-stratum diagnostics draw `1,000` streams across `48` cells). Every Month 5 interval uses the **most conservative bound** among exact Clopper-Pearson binomial bounds, task-clustered block-bootstrap bounds, and **update-clustered bootstrap bounds** (noting candidly that update-clustered bounds are wide with 2 to 4 anchor updates per stratum), plus effective sample size `R_eff = R / (1 + (R - 1) * rho_stream_hat)`.
+- **Conservative update- and task-clustered bounds:** Primary pooled characterization draws `250` stratified streams per valid stratum (`1,000` pooled streams across `12` core `(method, regime)` cells: `4` core methods x `3` stress regimes: screening bias with empirical overlap, workload shift, and covert policy violations; secondary per-stratum diagnostics draw `1,000` streams across `48` cells). Every Month 5 interval uses the **most conservative bound** among exact Clopper-Pearson binomial bounds, task-clustered block-bootstrap bounds, and **update-clustered bootstrap bounds** (noting candidly that update-clustered bounds are wide with 2 to 4 anchor updates per stratum), plus effective sample size `R_eff = R / (1 + (R - 1) * rho_stream_hat)`.
 
 **Month 5 binomial reference cutoffs (`R = 1,000` streams, target harmful FWER UCB `<= 5.0%`).**
 
 | Analysis Scope | Comparisons (`K`) | One-Sided Confidence Level | Max Passing Harmful Streams | Exact UCB | Power at 2.0% / 2.5% Harm |
 |---|---:|---:|---:|---:|---:|
 | Individual cell | 1 | 95.0% | `<= 38 / 1,000` | 4.95% | 99.9% / 99.5% (93.8% at 3.0%) |
-| Primary pooled core (`4 gates x 3 stress regimes`) | 12 | `1 - 0.05/12` | `<= 32 / 1,000` | 4.97% | 99.6% / 93.1% |
-| Secondary per-stratum core (`4 gates x 3 stress regimes x 4 strata`) | 48 | `1 - 0.05/48` | `<= 29 / 1,000` | 4.92% | 97.9% / 82.1% |
+| Primary pooled core (`4 methods x 3 stress regimes`) | 12 | `1 - 0.05/12` | `<= 32 / 1,000` | 4.97% | 99.6% / 93.1% |
+| Secondary per-stratum core (`4 methods x 3 stress regimes x 4 strata`) | 48 | `1 - 0.05/48` | `<= 29 / 1,000` | 4.92% | 97.9% / 82.1% |
 
 **Authoritative four-zone operating partition (mutually exclusive and exhaustive).** Every cell reports **exact-null false-approval rates** (`delta_deploy = 0`) beside its zone label so useless approvals on unchanged updates are never hidden:
 
 - **Insufficient Evidence:** Assigned whenever (a) clean-baseline beneficial approvals `approved_matched = 0`, OR (b) Month 4 replay validation (Criteria 1, 2, 3, or 5) failed in that stratum (or, for a pooled cell, failed in **any** constituent stratum). A pooled cell with any unvalidated constituent stratum is **strictly prohibited** from receiving **Qualified** status.
-- **Qualified (Automate):** Valid Month 4 replay in all constituent strata AND `approved_matched > 0` AND all three hold: (1) harmful FWER upper bound `<= 5.0%` (both individual and simultaneous `K`-adjusted cutoffs, using the most conservative of Clopper-Pearson, task-clustered, and update-clustered UCBs), (2) observed relative beneficial approval `>= 75%` with 95% LCB `>= 70%`, and (3) for sequential gates only, paired beneficial approval margin has 95% LCB `> 15` percentage points above cost-matched random auditing.
+- **Qualified (Automate):** Valid Month 4 replay in all constituent strata AND `approved_matched > 0` AND all three hold: (1) harmful FWER upper bound `<= 5.0%` (both individual and simultaneous `K`-adjusted cutoffs, using the most conservative of Clopper-Pearson, task-clustered, and update-clustered UCBs), (2) observed relative beneficial approval `>= 75%` with 95% LCB `>= 70%`, and (3) for sequential decision rules only, paired beneficial approval margin has 95% LCB `> 15` percentage points above cost-matched random auditing.
 - **Withhold:** Valid replay and `approved_matched > 0`, with observed harmful FWER `> 5.0%` (`>= 51/1,000`) OR observed relative beneficial approval `< 70%`. Reports separately whether safety, usefulness, or both triggered withholding.
 - **Conditional (Human Review):** Valid replay and `approved_matched > 0`, with observed harmful FWER `<= 5.0%` and observed relative beneficial approval `>= 70%`, but failing at least one confidence bound, the `75%` target, the `> 15`-point LCB margin, OR having any individual stratum fall into **Withhold** (which downgrades a pooled Qualified cell to **Conditional (Human Review)** with that stratum flagged).
 
@@ -278,7 +278,7 @@ Total 6-month request is **$34,000**: `$24,000` living expenses (`$4,000`/month 
 
 Code and full 39-row sweep: [`OpenAdaptAI/release-gate-stress-pilot`](https://github.com/OpenAdaptAI/release-gate-stress-pilot). All noisy-verifier and random-audit rows below use 20% candidate-only Stage-1 proxy bias. Note the `14.5%` to `25.5%` exact-null false-approval rate for the SGM variant under `5%` candidate-favoring Stage-2 false passes, illustrating why exact-null rates are reported beside every Month 5 verdict.
 
-| Regime and Policy | Gate | Audit Cap `q` (`M_cap`) | Updates Audited | Harmful FWER (95% UCB) | Deployment-Null Error | Beneficial Updates Approved | Relative Approval (95% LCB) |
+| Regime and Policy | Method | Audit Cap `q` (`M_cap`) | Updates Audited | Harmful FWER (95% UCB) | Deployment-Null Error | Beneficial Updates Approved | Relative Approval (95% LCB) |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Clean baseline | SGM variant | Standalone | 0.0% | 0.0% (1.5%) | 1.5% FWER | 61.7% | 100.0% |
 | Clean baseline | PACE-ONS | Standalone | 0.0% | 0.0% (1.5%) | 2.70% pDec | 79.5% | 100.0% |

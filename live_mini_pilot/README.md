@@ -4,7 +4,7 @@ A $0-cost live LLM agent feasibility pilot demonstrating the end-to-end triple-v
 
 ## What This Feasibility Pilot Tests (and What It Does Not)
 
-Evaluation teams frequently cascade a fast trajectory/syntax screen (**Stage-1**) into a targeted secondary verifier (**Stage-2**) to gate candidate prompt, decoding, or tool-instruction updates. When Stage-1 and Stage-2 share blind spots (missing silent side-effect failures such as omitted audit records, schema-drifted audit labels, or hallucinated completion claims), cascaded `S1 -> S2` gating overestimates reliability.
+Evaluation teams frequently cascade a fast trajectory/syntax screen (**Stage-1**) into a targeted secondary verifier (**Stage-2**) to filter candidate prompt, decoding, or tool-instruction updates. When Stage-1 and Stage-2 share blind spots (missing silent side-effect failures such as omitted audit records, schema-drifted audit labels, or hallucinated completion claims), cascaded `S1 -> S2` screening overestimates reliability.
 
 In this feasibility pilot:
 - **Live Model:** `qwen2.5vl:7b` via local Ollama (`http://localhost:11434/api/chat`), `$0.00` inference cost.
