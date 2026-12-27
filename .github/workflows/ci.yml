@@ -23,6 +23,8 @@ jobs:
         run: pytest -v
       - name: Run live mini-pilot unit tests
         run: pytest -v live_mini_pilot/tests/
+      - name: Run independent-verifier pilot unit tests
+        run: pytest -v independent_pilot/tests/
       - name: Run deterministic saved-results and locked-seed replay verification
         run: python3 src/verify_saved_results.py
       - name: Smoke-test simulation CLI
