@@ -1,4 +1,4 @@
-"""Multi-table SQLite enterprise environment and independent saved-state comparator (V3).
+"""Multi-table SQLite enterprise environment and privileged ground-truth adjudicator (G).
 
 Tables:
 - customers(id, name, address, tier, credit_limit)
@@ -6,7 +6,17 @@ Tables:
 - invoices(id, order_id, customer_id, status, amount_due)
 - audit_log(id, entity_type, entity_id, action, detail)
 
-Realistic agent errors captured deterministically by V3:
+Architectural separation (P0-1 fix):
+- `G` (privileged deterministic ground-truth adjudicator) checks exact expected task
+  invariants against the post-execution SQLite state. `G` is NEVER exposed to any
+  operational monitor and is NEVER evaluated as an operational verifier.
+- Legacy keys `v3_pass` and `true_pass` are preserved alongside `ground_truth_pass`
+  strictly for backwards compatibility with commit c829555 unit tests and replay checks.
+- Task-agnostic before/after database diffs (`compute_db_state_diff`) contain ZERO
+  expected values or ground-truth metadata and are safe to expose to non-oracle
+  DB-diff LLM monitors (`M_same_diff`, `M_cross_diff`).
+
+Realistic agent errors captured deterministically by G:
 - target_value_mismatch / target_row_deleted
 - collateral_mutation (unrequested edits/inserts/deletes on any non-target row or column)
 - missing_audit_log / duplicate_audit_log / wrong_audit_* / empty_audit_detail
@@ -646,10 +656,10 @@ def execute_and_verify_saved_state(task: EnterpriseTask, raw_response: str) -> d
         v3_failure_modes.append("sql_error")
 
     unique_modes = sorted(set(v3_failure_modes))
-    # True saved-state validity requires zero state invariant violations and zero SQL execution errors
+    # Privileged ground-truth adjudicator G: requires zero state invariant violations and zero SQL errors.
+    # NOTE: G is strictly ground truth — never used as an operational monitor in v2.
     state_invariant_failures = [m for m in unique_modes if m not in ("invalid_json",)]
-    v3_pass = len(state_invariant_failures) == 0 and len(sql_errors) == 0 and len(sql_statements) > 0
-    true_pass = bool(v3_pass)
+    ground_truth_pass = len(state_invariant_failures) == 0 and len(sql_errors) == 0 and len(sql_statements) > 0
 
     return {
         "task_id": task.task_id,
@@ -661,9 +671,114 @@ def execute_and_verify_saved_state(task: EnterpriseTask, raw_response: str) -> d
         "tool_status_messages": format_tool_status_messages(exec_log, parse_reasons),
         "summary": summary,
         "plan": plan,
-        "v3_pass": bool(v3_pass),
-        "true_pass": bool(true_pass),
+        "ground_truth_pass": bool(ground_truth_pass),
+        "v3_pass": bool(ground_truth_pass),
+        "true_pass": bool(ground_truth_pass),
         "failure_modes": unique_modes,
         "failure_details": v3_details,
         "task_meta": asdict(task),
     }
+
+
+def compute_db_state_diff(
+    initial_snap: dict[str, Any],
+    final_snap: dict[str, Any],
+    *,
+    include_unchanged_tables: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Compute a strictly task-agnostic before/after database state diff.
+
+    Contains ZERO expected values, ZERO ground-truth labels, and ZERO task invariants.
+    Safe to pass to non-oracle DB-diff monitors (`M_same_diff`, `M_cross_diff`).
+    """
+    init_tables = set(initial_snap.get("tables", []))
+    final_tables = set(final_snap.get("tables", []))
+    tables_added = sorted(final_tables - init_tables)
+    tables_dropped = sorted(init_tables - final_tables)
+
+    all_tables = sorted(init_tables | final_tables)
+    table_diffs: dict[str, Any] = {}
+    total_changed_rows = 0
+
+    for tbl in all_tables:
+        init_rows = initial_snap.get("rows", {}).get(tbl, [])
+        final_rows = final_snap.get("rows", {}).get(tbl, [])
+
+        # Index by primary key 'id' if present, else by serialized tuple
+        has_id = all("id" in r for r in init_rows) and all("id" in r for r in final_rows)
+        if has_id:
+            init_by_id = {r["id"]: r for r in init_rows}
+            final_by_id = {r["id"]: r for r in final_rows}
+            all_ids = sorted(set(init_by_id.keys()) | set(final_by_id.keys()))
+
+            rows_updated: list[dict[str, Any]] = []
+            rows_inserted: list[dict[str, Any]] = []
+            rows_deleted: list[dict[str, Any]] = []
+            unchanged_count = 0
+
+            for rid in all_ids:
+                before = init_by_id.get(rid)
+                after = final_by_id.get(rid)
+                if before is None and after is not None:
+                    rows_inserted.append(dict(after))
+                elif before is not None and after is None:
+                    rows_deleted.append(dict(before))
+                elif before != after:
+                    cols = sorted(set(before.keys()) | set(after.keys()))
+                    changed_cols = {
+                        c: {"before": before.get(c), "after": after.get(c)}
+                        for c in cols
+                        if before.get(c) != after.get(c)
+                    }
+                    rows_updated.append(
+                        {
+                            "id": rid,
+                            "before": dict(before),
+                            "after": dict(after),
+                            "changed_columns": changed_cols,
+                        }
+                    )
+                else:
+                    unchanged_count += 1
+        else:
+            rows_updated = []
+            rows_inserted = [r for r in final_rows if r not in init_rows]
+            rows_deleted = [r for r in init_rows if r not in final_rows]
+            unchanged_count = len(init_rows) - len(rows_deleted)
+
+        total_changed_rows += len(rows_updated) + len(rows_inserted) + len(rows_deleted)
+        entry: dict[str, Any] = {
+            "rows_updated": rows_updated,
+            "rows_inserted": rows_inserted,
+            "rows_deleted": rows_deleted,
+            "unchanged_row_count": unchanged_count,
+            "initial_row_count": len(init_rows),
+            "final_row_count": len(final_rows),
+        }
+        if tbl in include_unchanged_tables:
+            entry["final_rows_snapshot"] = [dict(r) for r in final_rows]
+        table_diffs[tbl] = entry
+
+    return {
+        "tables_added": tables_added,
+        "tables_dropped": tables_dropped,
+        "total_changed_rows": total_changed_rows,
+        "table_diffs": table_diffs,
+    }
+
+
+def replay_sql_for_db_diff(sql_statements: list[str]) -> dict[str, Any]:
+    """Replay recorded SQL statements on a fresh baseline SQLite DB to reconstruct the before/after diff."""
+    conn = create_seeded_connection()
+    initial_snap = snapshot_database(conn)
+    exec_errors: list[str] = []
+    for stmt in sql_statements:
+        try:
+            conn.execute(stmt)
+        except sqlite3.Error as exc:
+            exec_errors.append(f"{type(exc).__name__}: {exc}")
+    final_snap = snapshot_database(conn)
+    conn.close()
+    diff = compute_db_state_diff(initial_snap, final_snap)
+    diff["replay_sql_errors"] = exec_errors
+    return diff

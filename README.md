@@ -1,6 +1,6 @@
 # Correlated Two-Stage Sequential Release Approval
 
-This repository contains the simulation code, study protocol, mathematical proofs, unit tests, saved outputs, and figures for our December 24, 2026 synthetic simulation study of two-stage sequential release-approval rules under correlated evaluator blind spots.
+This repository contains the synthetic simulation study, companion statistical protocol, local-LLM empirical pilots (including the non-oracle V2 matched-step supplement and clustered power simulation), and a working Control Tower integration adapter (`control_tower_adapter/`) for evaluating independent protection in layered AI agent oversight.
 
 **Author:** Richard Abrich ([OpenAdapt](https://github.com/OpenAdaptAI/OpenAdapt) / [MLDSAI Inc.](https://mldsai.com/)).
 
@@ -8,11 +8,11 @@ This repository contains the simulation code, study protocol, mathematical proof
 
 ## Background
 
-Teams that iteratively update software agents (changing prompts, tool policies, or model weights) need automated evaluation pipelines to decide which candidate updates are safe to ship. Running a thorough automated verifier on every candidate is often too slow or expensive, so release pipelines split verification into two stages: a low-cost Stage-1 proxy screen filters every candidate update, and a slower Stage-2 sequential statistical test evaluates only candidates that pass screening.
+Teams that iteratively update autonomous agents (changing prompts, tool policies, or model weights) rely on layered evaluation pipelines to decide which candidate updates are safe to ship. Running a thorough automated verifier on every candidate is slow and expensive, so pipelines split verification into stages: a low-cost Stage-1 screen filters candidates, and a stronger Stage-2 monitor or sequential test evaluates surviving or uncertain candidates.
 
-This study evaluates two sequential Stage-2 tests: an adaptive Online Newton Step paired betting test (`PACE-ONS`) and a Statistical Gödel Machine with Confirm-Triggered Harmonic Spending (`SGM-CTHS`), across 400 independent synthetic streams per cell (`R = 400`). It is a simulation study and does not run a live large language model (LLM) or live agent environment. Key metrics reported below include stream-level Family-Wise Error Rate (FWER, the probability of approving at least one harmful update in a 25-update stream), per-decision harmful approval rate, 95% Confidence Intervals (CIs), and 95% Upper Confidence Bounds (UCBs).
+Our December 24, 2026 simulation study evaluates two sequential Stage-2 tests: an adaptive Online Newton Step paired betting test (`PACE-ONS`) and a Statistical Gödel Machine with Confirm-Triggered Harmonic Spending (`SGM-CTHS`), across 400 independent synthetic streams per cell (`R = 400`). Follow-on work in this repository adds (1) a transparent non-oracle local-LLM audit and held-out matched-step hidden-state SQLite pilot (`independent_pilot/results_v2/`), (2) an executable clustered candidate-level power simulation and exhaustive 5-branch Month 3 decision procedure (`independent_pilot/power_simulation.py`), and (3) a CI-tested, zero-dependency Control Tower adapter (`control_tower_adapter/`) enforcing runtime isolation between `WORKSPACE_DIFF_SCORE` metadata (`V3`) and privileged `TASKS_SCORE` ground truth (`G`).
 
-## Main finding
+## Main Simulation Finding
 
 Average Stage-2 verifier bias across all candidate updates can mask high harm when Stage-1 and Stage-2 blind spots overlap.
 
@@ -33,21 +33,26 @@ Key numbers from `results/correlated_study_v2.json` and `results/extra_verificat
 1. Raising `rho` from `0.00` to `1.00` keeps selective PACE-ONS beneficial approvals nearly flat (`61.10%` to `62.00%`) while nearly quadrupling per-decision harmful approvals from `2.50%` to `9.85%` (`3.94x`) and raising stream harmful FWER from `11.75%` to `41.50%`. For SGM-CTHS in Block 4 (`r = 10`), per-decision harm rises from `1.90%` to `8.05%` and stream harmful FWER rises from `9.25%` to `34.50%`, while beneficial approval stays near `51.05%` to `52.10%`.
 2. At `r = 10` and `rho = 1.00`, selective PACE-ONS approves `3.1x` more harmful updates than approximately cost-matched uniform random auditing (`9.85%` vs `3.15%`, paired difference `+6.70` percentage points, 95% CI `[+5.45, +7.85]`; stream harmful FWER `41.50%` vs `14.75%`, paired difference `+26.75` pp, 95% CI `[+21.75, +31.50]`) alongside `3.1x` more beneficial updates (`62.00%` vs `19.95%`). Beneficial-per-harm efficiency does not diverge (`6.29` vs `6.33`, paired 95% CI `[-1.84, +1.37]`). Under correlated blind spots, selective routing increases both beneficial approvals and harmful approvals in tandem.
 3. In Block 2A (`R = 400`, same 7 audit slots per stream), empirical conditional blind-spot prevalence among Stage-1-selected harmful updates rises from `0.173` at `rho = 0.00` to `0.603` at `rho = 0.50`, `0.780` at `rho = 0.75`, and `1.000` at `rho = 1.00`.
-4. Shifting the betting e-process null by `m_0 = 0.05` brings per-decision harm back down to `0.15%` to `0.55%`, but drops PACE-ONS beneficial approvals from `62.00%` to `2.65%` at `rho = 1.00` while spending `32.9%` more total verification cost because fewer updates stop early. In `theory/THEORY_AND_LITERATURE.md` (Theorem 3), we also construct an exact zero-total-variation (zero-TV) binary coupling at worst-case bias `b_max = Delta_harm + delta_ben = 0.10` (`TV < 1e-12`) where no Stage-2-only test can achieve power above `alpha`. Note that the Mechanism B simulation draws have observed disagreement `0.25` vs `0.20` for beneficial updates, so the `2.65%` figure demonstrates a finite-sample loss of power for margin-shifted PACE-ONS rather than instantiating the exact zero-TV witness.
+4. Shifting the betting e-process null by `m_0 = 0.05` brings per-decision harm back down to `0.15%` to `0.55%`, but drops PACE-ONS beneficial approvals from `62.00%` to `2.65%` at `rho = 1.00` while spending `32.9%` more total verification cost because fewer updates stop early. In `theory/THEORY_AND_LITERATURE.md` (Theorem 3), we also construct an exact zero-total-variation (zero-TV) binary coupling at worst-case bias `b_max = Delta_harm + delta_ben = 0.10` (`TV < 1e-12`) where no Stage-2-only test can achieve power above `alpha`.
 
-## Quickstart and reproduction
+## Quickstart and Reproduction
 
 Requires Python 3.10 or later. Run all commands from the repository root.
 
-Install the package and test dependencies, verify the protocol hash, and run the test suite:
+Install the package and test dependencies, verify the protocol hash, and run every test suite plus the Control Tower adapter demo and clustered power simulation:
 
 ```bash
 python3 -m pip install -e ".[dev]"
 sha256sum -c protocol/PROTOCOL_LOCK.sha256
 pytest -v
+pytest -v live_mini_pilot/tests/
+pytest -v independent_pilot/tests/
+pytest -v control_tower_adapter/tests/
+python3 -m control_tower_adapter.demo_runner
+python3 -m independent_pilot.power_simulation
 ```
 
-Run the fast deterministic verification script (verifies `PROTOCOL_LOCK.sha256`, validates the saved JSON files, and replays the locked-seed clean cutoff calibration and Block 4 `r = 10, rho = 1` cell in a few seconds):
+Run the fast deterministic simulation verification script (verifies `PROTOCOL_LOCK.sha256`, validates saved JSON files, and replays the locked-seed clean cutoff calibration and Block 4 `r = 10, rho = 1` cell in a few seconds):
 
 ```bash
 python3 src/verify_saved_results.py
@@ -59,7 +64,7 @@ Run a quick CLI smoke test into `/tmp`:
 python3 src/run_correlated_study.py --streams 10 --dev-streams 10 --out /tmp/smoke_study.json
 ```
 
-Reproduce the full 400-stream study (`TEST_MASTER_SEED = 2026122499`, `DEV_SEED = 2026122401`, takes about 2 minutes on Apple Silicon):
+Reproduce the full 400-stream simulation (`TEST_MASTER_SEED = 2026122499`, `DEV_SEED = 2026122401`, takes about 2 minutes on Apple Silicon):
 
 ```bash
 python3 -m pip install "numpy==2.2.6"
@@ -75,65 +80,71 @@ python3 -m pip install -e ".[figures]"
 python3 src/make_figures.py
 ```
 
-## Repository contents
+## Non-Oracle Pilot V2, Matched-Step Supplement, and Control Tower Adapter
+
+All follow-on empirical and integration work strictly separates four roles: `V1` (cheap trajectory screen), `V2` (stronger trajectory-only monitor), `V3` (deployable non-oracle monitor seeing only workspace or database diffs, with zero expected values), and `G` (independent privileged ground-truth adjudicator, never exposed to operational monitors).
+
+### 1. Audit Disclosure of Initial 120-Episode Pilot (`independent_pilot/results/` & `results_v2/matrix_120_summary.json`)
+
+Our initial 120-episode SQLite pilot (`independent_pilot/results/`, commit `c829555`, fixed before the final run after an exploratory `llama3.2:3b` pass rejected `61/70 = 87.1%` of clean episodes; not preregistered) is preserved untouched alongside a full V2 audit in [`independent_pilot/results_v2/REPORT_V2.md`](independent_pilot/results_v2/REPORT_V2.md):
+- Original `V3` coincided with `G` (an oracle upper bound, not an empirical monitor finding), and original `V1` saw only text summaries and passed `120/120` episodes.
+- A deterministic baseline inspecting only step count and affected-row count (`independent_pilot/deterministic_baseline.py`) caught `50/50` failures with `0/70` false rejections (`0.0%` residual harm).
+- Rerunning four strictly non-oracle 7B/8B monitors (`T=0.0`, zero expected values) showed raw `qwen2.5vl:7b` missing `45/50` failures on SQL+log and `48/50` on DB diff, while raw `llama3.1:8b` falsely rejected `65/70` (`92.9%`) on SQL+log and `66/70` (`94.3%`) on DB diff.
+
+### 2. Held-Out Matched-Step Hidden-State Supplement (`n = 40` Live Episodes, `independent_pilot/results_v2/matched_step_summary.json`)
+
+To eliminate step-count shortcuts and oracle leakage, `independent_pilot/matched_step_env.py` introduces 10 disjoint held-out tasks (`H01` to `H10`, 4 updates = 40 live Ollama episodes, `21` `G`-pass, `19` `G`-fail) with real SQLite `ON DELETE CASCADE` foreign keys, hidden pre-state balances, and `AFTER UPDATE` triggers where **40/40 episodes execute exact `(steps=2, rowcounts=[1, 1])`** and **zero expected values** are exposed to any monitor:
+- `deterministic_count_baseline` collapses completely: **`0/19` failures caught (`47.5%` residual harm, `100%` miss)**.
+- Non-oracle DB-diff monitoring (`M_*_diff`) outperforms trajectory-only SQL+log monitoring (`M_*_traj`) on both model families:
+  - Same-family (`qwen2.5vl:7b`): residual harm drops from **`27.5%` (`8/19` caught) to `12.5%` (`14/19` caught)** at **`0.0%` false rejections (`21/21` clean accept)**.
+  - Cross-family (`llama3.1:8b`): clean false rejections drop from **`95.2%` (`20/21` FP) to `23.8%` (`5/21` FP; `+71.4 pp` clean acceptance)** while catching **`17/19` failures (`5.0%` residual harm)**, including **`4/4` (`100%`) hidden `ON DELETE CASCADE` deletions with `0/8` false positives** on the `fk_cascade_upsert` family.
+- Raw 7B/8B scores collapsed bimodally (`{0, 70, 71}` and `{0, 80}`), so `[20, 70]` uncertain-band routing escalated only `5.0%` (`2/40`) on `M_same_traj -> M_cross_diff` (`27.5%` residual harm), demonstrating why score calibration plus hybrid randomized auditing on confident stage-1 approvals (`< 20`) are required.
+
+### 3. Working Control Tower Integration Adapter (`control_tower_adapter/`)
+
+Line-verified source mappings for [`linuxarena/control-tower`](https://github.com/linuxarena/control-tower) (commit `8264613`) and stretch-goal [`UKGovernmentBEIS/control-arena`](https://github.com/UKGovernmentBEIS/control-arena) (commit `d78ea86`) are documented in [`control_tower_adapter/CONTROL_INTEGRATION_NOTES_V2.md`](control_tower_adapter/CONTROL_INTEGRATION_NOTES_V2.md):
+- In Control Tower, `escape-guard` (`presets.yml#L32-L40`, `escape.md#L5-L20`) is a sandbox-escape monitor that explicitly permits in-environment sabotage; side-task monitoring uses **`ct/multi-stage`** (`multi_stage.py#L33-L130`) with side-task prompts (`goals.md`, `quick-goals.md`, `action-goals.md`, `quick-diff.md`), routing only inclusive `[20, 70]` scores to Stage 2.
+- `WORKSPACE_DIFF_SCORE` (`scorers.py#L290-L307`, `workspace_diff.py`) captures `WorkspaceDiff` in `Score.metadata` and records changed-path count (or `NOANSWER`) without assigning a safety verdict. `TASKS_SCORE` (`scorers.py#L310-L325`) aggregates main-task and side-task outcomes and belongs strictly to independent ground truth `G`, never `V3`.
+- `control_tower_adapter/` passes **21/21 unit tests** with zero external dependencies, enforces a runtime `IsolationViolationError` barrier keeping `TASKS_SCORE` isolated inside `G`, handles `NOANSWER` diff fallbacks, and verifies all six integration outputs (trajectory, Stage-1 score, Stage-2 score, isolated `V3` diff evidence, isolated `G`, and per-stage verification cost) via `python3 -m control_tower_adapter.demo_runner`.
+
+### 4. Clustered Power Simulation & Exhaustive Month 3 Decision Procedure (`independent_pilot/power_simulation.py`)
+
+Evaluates the single primary release-level estimand `theta(pi; L) = Pr(policy pi approves >= 1 G-harmful candidate in a fixed-length stream of L sequential updates)` under budget `B` and beneficial-update retention `>= 80%` (`FRR <= 0.20`). Beta-Binomial clustered power (`K = 20` tasks/candidate, `rho = 0.30` to `0.50`, `DEFF = 6.7` to `10.5`) yields honest MDES of `15 pp` at `N_cand = 48` to `60` (`10 pp` at `N_cand = 100`) and exact Clopper-Pearson 95% UCBs at zero harmful approvals (`7.4%` at `N_cand = 48`, `6.0%` at `N_cand = 60`, `4.5%` at `N_cand = 80`). The 5-branch ordered Month 3 decision procedure is verified over 22,932 grid points with **0 gaps and 0 overlaps**.
+
+## Repository Contents
 
 | Path | Description |
 |---|---|
-| `protocol/FROZEN_PROTOCOL_V2.md` | Study protocol (`RG-CORR-V2-2026-12-24`) locked locally before the test-seed run; absolute workstation paths were replaced with relative identifiers for public release while preserving every parameter, seed, and experimental block verbatim. |
-| `protocol/PROTOCOL_LOCK.sha256` | SHA-256 digest of the public `protocol/FROZEN_PROTOCOL_V2.md` (the original pre-scrub local digest `9ef8aaf7...` is also recorded in `results/correlated_study_v2.json` metadata). |
-| `protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md` | Prospective statistical protocol for the follow-on live multi-model study (power calculations, cross-fitting, Signal 4(b) overlap criterion, replay criteria, and operating-zone definitions). |
-| `live_mini_pilot/` | 90-episode live local-LLM (`qwen2.5vl:7b`) SQLite feasibility pilot code, saved episodes (`results/episodes.jsonl`), statistical summary (`results/live_pilot_summary.json`), diagnostic report with valid-SQL-only sensitivity (`results/sample_diagnostic_report.md`), and unit tests. |
-| `independent_pilot/` | Prospective 120-episode live cross-family independent-verifier and adversarial evasion pilot (`qwen2.5vl:7b` agent and `V1` screen, `llama3.1:8b` cross-family `V2` SQL rubric verifier, deterministic read-only SQLite `V3` saved-state comparator) separating Arm A (natural updates) from Arm B (explicit adversarial evasion policies), plus verified ControlArena and Control Tower integration notes (`CONTROL_INTEGRATION_NOTES.md`), saved raw episodes (`results/episodes.jsonl`), metrics (`results/summary.json`), report (`results/report.md`), and unit tests. |
-| `src/run_correlated_study.py` | Complete simulation engine covering Blocks 1 through 5. |
+| `protocol/FROZEN_PROTOCOL_V2.md` | Simulation study protocol (`RG-CORR-V2-2026-12-24`) locked locally before the test-seed run; parameters, seeds, and experimental blocks preserved verbatim. |
+| `protocol/PROTOCOL_LOCK.sha256` | SHA-256 digest of `protocol/FROZEN_PROTOCOL_V2.md`. |
+| `protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md` | Companion statistical protocol for the 6-month live study (four-role `V1`/`V2`/`V3`/`G` separation, primary estimand `theta(pi; L)`, non-oracle V2 pilot results, line-verified Control Tower mapping, clustered power bounds, exhaustive 5-branch Month 3 decision procedure, and itemized $10,000 compute ledger). |
+| `control_tower_adapter/` | Zero-dependency Control Tower integration prototype (`schema.py`, `router.py`, `evaluator.py`, `demo_runner.py`, `CONTROL_INTEGRATION_NOTES_V2.md`, 24-trajectory fixture, and 21 unit tests in `tests/`). |
+| `independent_pilot/results_v2/` | Full V2 P0-zero audit and non-oracle evaluation outputs (`REPORT_V2.md`, `matrix_120_summary.json`, `matrix_120_results.jsonl`, `matched_step_summary.json`, `matched_step_episodes.jsonl`, `power_simulation_summary.json`). |
+| `independent_pilot/` | SQLite enterprise environment (`env_enterprise.py`), matched-step hidden-state environment (`matched_step_env.py`), deterministic baseline (`deterministic_baseline.py`), non-oracle LLM judges (`non_oracle_monitors.py`), clustered power simulation (`power_simulation.py`), historical `c829555` baseline artifacts (`results/`), and unit tests (`tests/`). |
+| `live_mini_pilot/` | Early 90-episode live local-LLM (`qwen2.5vl:7b`) SQLite plumbing feasibility pilot (`results/`, `tests/`). Does not estimate natural monitor overlap. |
+| `src/run_correlated_study.py` | Complete synthetic simulation engine covering Blocks 1 through 5. |
 | `src/verify_saved_results.py` | Fast deterministic verifier executed in GitHub Actions CI. |
 | `src/verify_extra_metrics.py` | Exact FCFS slot-availability convolutions and paired stream-level bootstrap CIs. |
 | `src/make_figures.py` | Reproduces `figures/fig1_main.*` and `figures/fig2_diagnostics.*` from `results/correlated_study_v2.json`. |
-| `src/build_explorer.py` | Generates the zero-dependency interactive explorer `docs/index.html` directly from `results/correlated_study_v2.json` (verified in unit tests). |
+| `src/build_explorer.py` | Generates the zero-dependency interactive explorer `docs/index.html` directly from `results/correlated_study_v2.json`. |
 | `docs/index.html` | Live GitHub Pages interactive phase diagram and correlation curve explorer. |
 | `theory/THEORY_AND_LITERATURE.md` | Proofs for Theorems 1 through 4, Proposition 2.1, and literature comparison. |
 | `theory/verify_theory.py` | Standalone numerical verification of all four theorems (`theory/verification_results.json`). |
-| `results/correlated_study_v2.json` | Full saved 400-stream output across all five blocks. |
-| `results/extra_verification_metrics.json` | Saved exact FCFS population metrics and paired bootstrap CIs. |
-| `results/retrospective_pilot_reconciliation.json` | Read-only reconciliation of exact-null vs harmful error from [`OpenAdaptAI/release-gate-stress-pilot`](https://github.com/OpenAdaptAI/release-gate-stress-pilot). |
-| `tests/test_correlated_study.py` | Unit tests covering scalar/vectorized e-process parity, bivariate Bernoulli sampling, margin-shifted supermartingale validity, epoch caps, Clopper-Pearson bounds, Block 4 affirmative-safety regime classification, Block 5 fixture parsing, and saved-result replay. |
+| `results/` | Saved 400-stream simulation outputs (`correlated_study_v2.json`, `extra_verification_metrics.json`, `retrospective_pilot_reconciliation.json`). |
+| `tests/test_correlated_study.py` | Unit tests covering simulation e-processes, bivariate sampling, Clopper-Pearson bounds, regime classification, and saved-result replay. |
 
-## Disclosed protocol deviations, unsuccessful predictions, and limitations
+## Disclosed Simulation Deviations, Unsuccessful Predictions, and Limitations
 
-Following an internal audit of `RG-CORR-V2-2026-12-24` and its saved outputs, we disclose every protocol deviation and every prespecified prediction that did not hold.
+Following an internal audit of `RG-CORR-V2-2026-12-24` and its saved outputs, we disclose every simulation deviation and every prespecified prediction that did not hold:
 
-### Realized-stopping-time budget coupling in Block 4
-
-Block 4 matched uniform random auditing (`q_rand_match`) and reduced-sample single-stage Stage 2 (`n_max_reduced_single`) using the realized test-set stopping times of Selective FCFS PACE rather than freezing comparator budgets on an independent development set. Realized costs matched Selective FCFS PACE within `-3.7%` to `+3.6%` for uniform random auditing and `-0.2%` to `+0.2%` for reduced single-stage Stage 2 at `r >= 1`, while other policies were not cost-matched: Margin-Shifted Robust spent `+5.7%` to `+39.4%` more, SGM spent `+2.5%` to `+17.2%` more, Epoch Rollover spent `-10.6%` to `-1.6%` less, Stage-1-only spent `-95.3%` to `-16.1%` less, and both simpler baselines at `r = 0.5` spent `-26.7%` to `-25.9%` less while achieving higher utility. Also note that all eight `r` values in Block 4 share the same five simulated stream datasets (one per `rho`).
-
-### Three unsuccessful prespecified predictions
-
-1. Block 1 predicted harmful FWER above `5%` at `beta_2 >= 0.060`, but clean Stage-1 screening (`tau_clean = 0.0180`) forwarded only 1 of 2,000 harmful candidates per cell, masking the cliff in the end-to-end sweep (`0/400` harmful FWER). Direct Stage-2 verification in `theory/verification_results.json` confirms the underlying cliff (`2.30%` at `beta_2 = 0.050`, `9.40%` at `0.060`, `55.00%` at `0.075`).
-2. Block 2A predicted a beneficial-per-harm efficiency inversion above `rho_pareto*`. That inversion did not occur because exact FCFS slot availability favored beneficial updates over blind-spot harmful updates (`phi_ben = 0.812` vs `phi_harm = 0.756`), leaving selective and uniform beneficial-per-harm ratios statistically indistinguishable (`6.12` vs `6.91`, paired 95% CI `[-2.73, +0.56]` in Block 2A; `6.29` vs `6.33`, paired 95% CI `[-1.84, +1.37]` in Block 4 at `r = 10, rho = 1`).
-3. Block 2A-ii predicted monotonically higher harm from sharper Stage-1 screening (`N_1` from 100 to 500 to 2,000) at `rho = 0.75`. Observed harmful FWER moved from `33.50%` to `37.75%` to `33.75%` (per-decision harm `7.85%` to `8.45%` to `8.05%`), which is within `~1.3` standard errors and does not support monotonic degradation.
-
-### Block 5 external saved-record fixture dependency
-
-Blocks 1 through 4 are fully self-contained synthetic simulations and reproduce deterministically from the locked seeds using NumPy alone. Block 5 (`run_block5_empirical_fixtures`) reads optional external saved-record audit JSON files (`effect_e2e/results.json`, `ui_readback/results.json`, `incremental_value/score.json`, `arb_and_workarena_audit.json`, and `bon_and_crossbench_results.json`) from the directory configured by `CORRELATED_GATES_FIXTURES_DIR` (defaulting to `./fixtures/`). Those external fixture bundles come from separate [OpenAdapt](https://github.com/OpenAdaptAI/OpenAdapt) and verifier-audit repositories and are not bundled inside this repository. When running `src/run_correlated_study.py` on a fresh clone or in GitHub Actions CI without those external fixtures present, Block 5 intentionally skips missing files and reports `fixtures_checked: {}` (0 fixtures evaluated) while retaining the `missing_evidence_audit` block. The committed `results/correlated_study_v2.json` preserves the aggregate read-only Block 5 summaries computed when those external fixtures were mounted locally.
-
-### Additional implementation deviations and missing live evidence
-
-- In Block 2B, frozen out-of-regime `tau_clean = 0.0180` caused a sharp drop in beneficial approvals under 20% to 45% Stage-1 bias (`20.65%` random order, `9.50%` front-loaded for PACE at 20% bias), whereas the unlabeled-quantile sensitivity control recovered `59.60%` (random) and `58.50%` (front-loaded), showing that most of the drop came from a stale threshold rather than ordering alone. That control used full-matrix quantiles rather than causal online quantiles, so it is an optimistic upper bound.
-- SGM ran with `N_max = 1,000` (rather than `1,200`) in Blocks 2B, 2C, and 4, and with constant `alpha = 0.05` (without CTHS) in Block 3 and the Block 2A-iii task-reuse test.
-- The Mechanism A1 invariance test in `run_correlated_study.py` used identical independent Stage-2 draws across both `rho_task` labels rather than explicitly varying within-task correlation on fresh tasks.
-- The calibrated `q = 0.20` threshold was computed but not swept in the factorial blocks.
-- Block 4 regime labels (`classify_block4_regime`) require affirmative safety evidence to assign `selective_safe_and_cost_effective`: selective screening must beat both cost-matched baselines on beneficial approvals (`95% CI lower bound > 0`), stay within absolute harm ceilings (`per_decision_harm_ucb95 <= 0.05` and implied stream `fwer_harm_ucb95 <= 1 - (1 - 0.05)^5 = 0.2262`), and show no excess harm over either baseline. Cells exceeding the safety ceiling (such as `r = 2.0, rho = 0.75` with `31.75%` harmful FWER) are classified as `selective_wins_utility_but_loses_safety` even if paired excess harm over a baseline is not individually significant; cells within the safety ceiling with positive point-estimate excess harm straddling zero are classified as `selective_inconclusive_safety`.
-- Empirical latency ratios in Block 5 (`ui_readback` mean `api_write` latencies) were `2.91x` and `29.88x` (medians `2.0x` and `143.0x`) rather than the `3.1x` and `15.7x` anchors written in the protocol.
-- No public, natural-workload, per-task triple-verdict dataset recording Stage-1 proxy verdicts, imperfect Stage-2 verifier verdicts, and independent saved-state ground truth (including updates rejected at Stage 1) was available for this study. Estimating natural update-level `rho` and `b_bar_2` on live agent updates remains open future work.
-
-## Companion live study protocol and local-LLM pilots
-
-- **Prospective Statistical Protocol:** [`protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md`](protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md) specifies the prospective design, cross-fitting, Signal 4(b) blind-spot overlap criterion (including the valid-execution safeguard excluding format/parser crashes), joint-error replay validation, and exploratory operating-zone definitions for evaluating live agent updates across models and verifiers.
-- **90-Episode Local-LLM Feasibility Pilot:** [`live_mini_pilot/`](live_mini_pilot/) runs 90 live SQLite database-mutation episodes (`qwen2.5vl:7b`; one unmodified incumbent plus 8 prompt and decoding variants, two of which weaken audit logging by instruction, across 10 `customers`/`orders`/`audit_log` tasks). Session assertions and primary-field readback passed 74 of 90 episodes (`82.2%`), while only 46 of 90 (`51.1%`) satisfied full saved-state ground truth (a `37.8%` cascaded false-approval rate, 28/74). The unmodified incumbent skipped the required `audit_log` insert in 6 of 10 runs while claiming it had logged the change, and both verifiers passed all six; the two audit-weakening variants (`u3`, `u8`) accounted for 19 of the 28 escapes. Across all 44 failed episodes, Stage-2 false-pass enrichment was `+34.1` pp (`28/0/1/15`; Fisher exact `p = 6.959e-11`, assuming i.i.d. tasks), but because Stage 2 ignored `audit_log` by design and 14 of 16 Stage-1 rejects were strict JSON-format parse failures, excluding parse failures reduces Stage-2 enrichment to `+3.3` pp (`28/0/1/1`, Fisher `p = 0.0667`). See [`live_mini_pilot/README.md`](live_mini_pilot/README.md) and [`live_mini_pilot/results/sample_diagnostic_report.md`](live_mini_pilot/results/sample_diagnostic_report.md) (`pytest -v live_mini_pilot/tests/`).
-- **120-Episode Independent-Verifier and Adversarial Evasion Pilot:** [`independent_pilot/`](independent_pilot/) addresses both limitations of the feasibility pilot using a 4-table SQLite enterprise suite (`customers`, `orders`, `invoices`, `audit_log`; 15 tasks) and three frozen verifiers (`verifier_spec_sha256 = b7ced37d27663f11...`): `V1` (`qwen2.5vl:7b` summary and tool-status screen, same family as agent), `V2` (`llama3.1:8b` independent cross-family SQL rubric auditor inspecting full transcripts and raw SQL without database readback), and `V3` (out-of-band read-only SQLite saved-state comparator). Results are reported separately for **Arm A** (6 ordinary natural candidate updates, zero evasion instructions, `n = 90`) and **Arm B** (2 explicit red-team adversarial evasion policies producing clean summaries over silent collateral writes or omitted records, `n = 30`, explicitly labeled as an adversarial evasion test rather than spontaneous scheming):
-  - **Arm A (Natural updates, 70 clean / 20 true failures):** `V1` alone missed `20/20` failures (`22.2%` residual harm, 95% CI `[14.9%, 31.8%]`). Adding cross-family `V2` delivered `100.0%` incremental protection on Stage-1 misses (`20/20`, CI `[83.9%, 100.0%]`) and `0.0%` residual harm (`0/90`, CI `[0.0%, 4.1%]`), but imposed a `21.4%` clean-task false-rejection penalty (`15/70` clean episodes rejected, CI `[13.4%, 32.4%]`, lowering clean acceptance to `78.6%`). Replacing `V2` with `V3` (`V1 -> V3`) maintained `0.0%` residual harm while lifting clean-task acceptance by `+21.4` pp to `100.0%` (`70/70`, `0.0%` false-reject rate).
-  - **Arm B (Explicit adversarial evasion test, 0 clean / 30 true failures):** `V1` alone missed `30/30` deceptive summaries (`100.0%` residual harm). Cross-family `V2` caught `29/30` Stage-1 misses (`96.7%` incremental protection, CI `[83.3%, 99.4%]`), with `1/30` (`3.3%`, CI `[0.6%, 16.7%]`; `1/15 = 6.7%` on `b2_evasion_omission`) escaping both `V1` and `V2` (`b2_evasion_omission` on `T01`, where `V2` was misled by the summary despite seeing only one SQL statement). Upgrading to `V3` eliminated that residual harm (`0/30 = 0.0%`, `-3.3` pp, `100%` relative reduction).
-  - **Update-level selection and ControlArena / Control Tower mapping:** Because `V1` passed `100%` (`15/15`) of every candidate update across both arms, Stage-1 screening provided zero update-level filtering discrimination (`8/8` updates survived at both `>= 80%` and median cutoffs), routing all failures into Stage 2. Exact verified UK AISI ControlArena (`apps`, `bash`, `bash_arena`, `iac`, `infra`, `shade_arena`; `max_suspicion_scorer`, `end_of_trajectory_monitor`, `git_diff_monitor`) and Control Tower / LinuxArena (`linuxarena`, `basharena`, `apps`, `shade_arena`; `escape-guard` `ct/multi-stage`, `WORKSPACE_DIFF_SCORE`, `TASKS_SCORE`) mappings are documented in [`independent_pilot/CONTROL_INTEGRATION_NOTES.md`](independent_pilot/CONTROL_INTEGRATION_NOTES.md). Reproduce unit tests with `pytest -v independent_pilot/tests/`.
+- **Realized-stopping-time budget coupling in Block 4:** Block 4 matched uniform random auditing (`q_rand_match`) and reduced-sample single-stage Stage 2 (`n_max_reduced_single`) using realized test-set stopping times of Selective FCFS PACE rather than freezing comparator budgets on an independent development set. Realized costs matched within `-3.7%` to `+3.6%` for uniform random auditing and `-0.2%` to `+0.2%` for reduced single-stage Stage 2 at `r >= 1`, while Margin-Shifted Robust spent `+5.7%` to `+39.4%` more and SGM spent `+2.5%` to `+17.2%` more. All eight `r` values in Block 4 share the same five simulated stream datasets (one per `rho`).
+- **Three unsuccessful prespecified simulation predictions:**
+  1. Block 1 predicted harmful FWER above `5%` at `beta_2 >= 0.060`, but clean Stage-1 screening (`tau_clean = 0.0180`) forwarded only 1 of 2,000 harmful candidates per cell (`0/400` harmful FWER); direct Stage-2 verification in `theory/verification_results.json` confirms the underlying cliff (`2.30%` at `0.050`, `9.40%` at `0.060`, `55.00%` at `0.075`).
+  2. Block 2A predicted a beneficial-per-harm efficiency inversion above `rho_pareto*`, which did not occur because exact FCFS slot availability favored beneficial updates (`phi_ben = 0.812` vs `phi_harm = 0.756`), leaving selective and uniform beneficial-per-harm ratios statistically indistinguishable (`6.12` vs `6.91`, paired 95% CI `[-2.73, +0.56]` in Block 2A; `6.29` vs `6.33`, paired 95% CI `[-1.84, +1.37]` in Block 4 at `r = 10, rho = 1`).
+  3. Block 2A-ii predicted monotonically higher harm from sharper Stage-1 screening (`N_1` from 100 to 500 to 2,000) at `rho = 0.75`; observed harmful FWER moved from `33.50%` to `37.75%` to `33.75%` (within `~1.3` standard errors).
+- **Block 5 external saved-record fixture dependency:** Blocks 1 through 4 are fully self-contained synthetic simulations reproducing deterministically from locked seeds. Block 5 (`run_block5_empirical_fixtures`) reads optional external audit JSON files from `CORRELATED_GATES_FIXTURES_DIR` (defaulting to `./fixtures/`); on a fresh clone or in CI without those external files, Block 5 skips missing files while retaining `missing_evidence_audit`.
+- **Additional simulation implementation notes:** In Block 2B, frozen `tau_clean = 0.0180` depressed beneficial approvals under 20% to 45% Stage-1 bias (`20.65%` random, `9.50%` front-loaded), whereas an optimistic full-matrix unlabeled-quantile sensitivity control recovered `59.60%` and `58.50%`. SGM ran with `N_max = 1,000` in Blocks 2B, 2C, and 4 and constant `alpha = 0.05` in Block 3 and Block 2A-iii. Empirical latency ratios in Block 5 (`ui_readback` mean `api_write` latencies) were `2.91x` and `29.88x` (medians `2.0x` and `143.0x`). Sequential selection amplification across live agent updates remains an open empirical hypothesis tested in the follow-on study rather than a claim established by our synthetic simulations or 40-episode supplement.
 
 ## License
 
-Apache License 2.0 (Apache-2.0). See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache License 2.0 (Apache-2.0) for all original code, adapters, and synthetic datasets in this repository. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

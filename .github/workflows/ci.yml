@@ -25,6 +25,12 @@ jobs:
         run: pytest -v live_mini_pilot/tests/
       - name: Run independent-verifier pilot unit tests
         run: pytest -v independent_pilot/tests/
+      - name: Run Control Tower adapter unit tests
+        run: pytest -v control_tower_adapter/tests/
+      - name: Run Control Tower adapter end-to-end demo
+        run: python3 -m control_tower_adapter.demo_runner
+      - name: Run clustered power simulation and Month 3 decision partition verification
+        run: python3 -m independent_pilot.power_simulation
       - name: Run deterministic saved-results and locked-seed replay verification
         run: python3 src/verify_saved_results.py
       - name: Smoke-test simulation CLI
