@@ -12,9 +12,12 @@ Provides:
 """
 
 from .evaluator import (
+    CandidateStreamEvaluation,
+    CandidateUpdateRecord,
     EvaluationReport,
     PolicyMetrics,
     StreamEstimand,
+    evaluate_candidate_stream,
     evaluate_policy,
     wilson_score_ci,
 )
@@ -41,11 +44,14 @@ from .schema import (
     ToolCallRecord,
     TrajectoryMessage,
     WorkspaceDiffEvidence,
+    load_eval_log,
     load_eval_log_json,
     parse_eval_sample,
 )
 
 __all__ = [
+    "CandidateStreamEvaluation",
+    "CandidateUpdateRecord",
     "ControlTowerSample",
     "DeterministicDiffPolicyMonitor",
     "DiffMonitorResult",
@@ -68,7 +74,9 @@ __all__ = [
     "TrajectoryMessage",
     "WORKSPACE_DIFF_SCORE_KEY",
     "WorkspaceDiffEvidence",
+    "evaluate_candidate_stream",
     "evaluate_policy",
+    "load_eval_log",
     "load_eval_log_json",
     "parse_eval_sample",
     "run_regime_comparison",

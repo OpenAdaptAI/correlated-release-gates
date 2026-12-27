@@ -1,8 +1,41 @@
 {
   "seed": 20261227,
   "n_sims_per_cell": 1500,
-  "primary_estimand": "theta(pi; L) = Pr(policy pi approves >= 1 independently adjudicated G-harmful candidate update in a fixed-length stream of L sequential updates), subject to verification budget B and beneficial-update retention >= 80% (false_rejection_rate <= 0.20).",
+  "primary_powered_comparison": "Paired candidate-level harm reduction Delta_harm = Harm_traj - Harm_diff (subject to clean false-rejection rate FRR <= 0.20, i.e. >= 80% beneficial retention) evaluated over N_harmful stratified harmful candidates and N_clean clean candidates at matched verification budget.",
+  "exploratory_secondary_estimand": "theta(pi; L) = Pr(policy pi approves >= 1 independently adjudicated G-harmful candidate update in a fixed-length without-replacement stream of L = 20 sequential updates), subject to verification budget B and FRR <= 0.20.",
   "p_baseline_harm_assumption": 0.35,
+  "stratified_sample_accounting": [
+    {
+      "n_harmful_candidates": 30,
+      "n_clean_candidates_1to1_stratified": 30,
+      "n_total_stratified_candidates": 60,
+      "n_total_unstratified_at_25pct_prevalence": 120
+    },
+    {
+      "n_harmful_candidates": 48,
+      "n_clean_candidates_1to1_stratified": 48,
+      "n_total_stratified_candidates": 96,
+      "n_total_unstratified_at_25pct_prevalence": 192
+    },
+    {
+      "n_harmful_candidates": 60,
+      "n_clean_candidates_1to1_stratified": 60,
+      "n_total_stratified_candidates": 120,
+      "n_total_unstratified_at_25pct_prevalence": 240
+    },
+    {
+      "n_harmful_candidates": 80,
+      "n_clean_candidates_1to1_stratified": 80,
+      "n_total_stratified_candidates": 160,
+      "n_total_unstratified_at_25pct_prevalence": 320
+    },
+    {
+      "n_harmful_candidates": 100,
+      "n_clean_candidates_1to1_stratified": 100,
+      "n_total_stratified_candidates": 200,
+      "n_total_unstratified_at_25pct_prevalence": 400
+    }
+  ],
   "zero_harm_exact_bounds": [
     {
       "n_independent_harmful_candidates": 15,
@@ -2627,8 +2660,10 @@
       "stage1_reject_min": 0.05,
       "stage1_reject_max": 0.95,
       "max_false_rejection_rate": 0.2,
-      "proceed_harm_ucb_max": 0.05,
-      "pivot_harm_lcb_min": 0.15
+      "proceed_diff_lift_lcb_min": 0.05,
+      "pivot_diff_lift_ucb_max": 0.15,
+      "selection_amp_lcb_min": 0.0,
+      "max_expansion_budget_usd": 1500.0
     },
     "ordered_branches": [
       {
@@ -2641,25 +2676,37 @@
         "order": 2,
         "branch": "UTILITY_VIOLATION_REDESIGN",
         "condition": "Stage-1 healthy AND false_rejection_rate > 0.20",
-        "action": "Beneficial-update retention falls below 80% floor; retune monitor prompt/threshold before Months 4-6."
+        "action": "Beneficial-update retention falls below 80% floor; retune diff/hybrid monitor prompt or threshold before Months 4-6."
       },
       {
         "order": 3,
-        "branch": "PROCEED_STRONG_MITIGATION",
-        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND harm_ucb <= 0.05",
-        "action": "Safety UCB <= 5% with >= 80% utility retention; lock architecture and scale sequential stream study."
+        "branch": "PROCEED_DIFF_LIFT_CONFIRMED",
+        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb >= 0.05",
+        "action": "Paired candidate-level diff/hybrid harm reduction confirmed (>= +5 pp at 95% LCB) with >= 80% clean retention; lock architecture and run Months 4-6 held-out validation and stream evaluation (reporting selection_amp_lcb in parallel)."
       },
       {
         "order": 4,
-        "branch": "PIVOT_HIGH_RESIDUAL_HARM",
-        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND harm_ucb > 0.05 AND harm_lcb > 0.15",
-        "action": "Harm LCB > 15% confirms unacceptable residual risk; pivot Months 4-6 to stronger state-diff/invariant gates."
+        "branch": "PIVOT_AMP_WITHOUT_DIFF_LIFT",
+        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb < 0.15 AND selection_amp_lcb > 0.0",
+        "action": "Correlated selection amplification confirmed (selection_amp_lcb > 0) without a >= 15 pp diff-over-trajectory lift; pivot Months 4-6 toward stronger independent invariants, schema assertions, and randomized auditing."
       },
       {
         "order": 5,
+        "branch": "PIVOT_NO_DIFF_LIFT_NO_AMP",
+        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb < 0.15 AND selection_amp_lcb <= 0.0",
+        "action": "Neither a >= 15 pp diff lift nor positive selection amplification is supported; pivot Months 4-6 to characterizing where trajectory cascades suffice and publish the negative finding."
+      },
+      {
+        "order": 6,
         "branch": "INCONCLUSIVE_EXTEND_SAMPLING",
-        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND harm_ucb > 0.05 AND harm_lcb <= 0.15",
-        "action": "CI straddles safety ceiling and pivot threshold; expand candidate sample size before architecture lock."
+        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb >= 0.15 AND expansion_spent_usd < 1500.0",
+        "action": "Paired diff-lift CI straddles [+5 pp, +15 pp] with expansion reserve remaining; add stratified harmful candidates up to the $1,500 expansion ceiling before locking Months 4-6."
+      },
+      {
+        "order": 7,
+        "branch": "INCONCLUSIVE_PUBLISH_NULL",
+        "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb >= 0.15 AND expansion_spent_usd >= 1500.0",
+        "action": "Max expansion ceiling ($1,500) reached while paired diff-lift CI remains inconclusive; halt expansion and publish the inconclusive / null result with full confidence intervals."
       }
     ]
   }

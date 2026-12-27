@@ -1,4 +1,4 @@
-"""Comprehensive pytest suite for the V2 P0-Zero Upgrade.
+"""Comprehensive pytest suite for the V2 Non-Oracle Upgrade.
 
 Verifies:
 1. Strict zero-leakage isolation between privileged ground truth G and all 4 non-oracle
@@ -322,60 +322,113 @@ def test_matched_step_env_mechanisms_and_shortcut_collapse():
 # ---------------------------------------------------------------------------
 
 def test_month3_decision_tree_exhaustive_mutually_exclusive_partition():
-    # Grid covering boundaries and interior points across all 5 dimensions:
-    # harm_lcb <= harm_rate <= harm_ucb, false_rejection_rate, stage1_reject_rate
-    harm_grid = [0.0, 0.01, 0.049, 0.05, 0.051, 0.10, 0.149, 0.15, 0.151, 0.25, 0.50, 1.0]
-    frr_grid = [0.0, 0.05, 0.199, 0.20, 0.201, 0.50, 1.0]
-    s1_grid = [0.0, 0.049, 0.05, 0.051, 0.30, 0.949, 0.95, 0.951, 1.0]
+    # Grid covering boundaries and interior points across all 6 dimensions:
+    # diff_lift_lcb <= diff_lift_ucb, selection_amp_lcb, false_rejection_rate,
+    # stage1_reject_rate, expansion_spent_usd
+    diff_grid = [-0.20, 0.0, 0.049, 0.05, 0.051, 0.149, 0.15, 0.151, 0.30]
+    amp_grid = [-0.05, 0.0, 0.001, 0.10]
+    frr_grid = [0.0, 0.199, 0.20, 0.201, 0.50]
+    s1_grid = [0.0, 0.049, 0.05, 0.30, 0.95, 0.951, 1.0]
+    exp_grid = [0.0, 1499.99, 1500.0, 2000.0]
 
-    # Pre-generate ordered triples (lcb <= rate <= ucb)
-    ordered_triples = [
-        (lcb, hr, ucb)
-        for i, lcb in enumerate(harm_grid)
-        for j, hr in enumerate(harm_grid[i:], start=i)
-        for ucb in harm_grid[j:]
+    ordered_pairs = [
+        (lcb, ucb)
+        for i, lcb in enumerate(diff_grid)
+        for ucb in diff_grid[i:]
     ]
-    # 364 triples * 7 frr * 9 s1 = 22,932 valid grid points (> 10,000!)
-    total_points = len(ordered_triples) * len(frr_grid) * len(s1_grid)
+    # 45 pairs * 4 amp * 5 frr * 7 s1 * 4 exp = 25,200 valid grid points (> 10,000!)
+    total_points = len(ordered_pairs) * len(amp_grid) * len(frr_grid) * len(s1_grid) * len(exp_grid)
     assert total_points > 10_000
 
     branch_counts: dict[str, int] = {k: 0 for k in MONTH3_BRANCH_PREDICATES}
-    for lcb, hr, ucb in ordered_triples:
-        for frr in frr_grid:
-            for s1 in s1_grid:
-                # Test independent predicates directly for zero overlaps and zero gaps
-                matched = [
-                    name
-                    for name, pred in MONTH3_BRANCH_PREDICATES.items()
-                    if pred(hr, lcb, ucb, frr, s1)
-                ]
-                assert len(matched) == 1, (
-                    f"Expected exactly 1 branch, got {matched} for "
-                    f"(hr={hr}, lcb={lcb}, ucb={ucb}, frr={frr}, s1={s1})"
-                )
-                decision = classify_month3_decision(
-                    harm_rate=hr,
-                    harm_lcb=lcb,
-                    harm_ucb=ucb,
-                    false_rejection_rate=frr,
-                    stage1_reject_rate=s1,
-                )
-                assert decision == matched[0]
-                branch_counts[decision] += 1
+    for lcb, ucb in ordered_pairs:
+        for amp in amp_grid:
+            for frr in frr_grid:
+                for s1 in s1_grid:
+                    for exp_usd in exp_grid:
+                        matched = [
+                            name
+                            for name, pred in MONTH3_BRANCH_PREDICATES.items()
+                            if pred(lcb, ucb, amp, frr, s1, exp_usd)
+                        ]
+                        assert len(matched) == 1, (
+                            f"Expected exactly 1 branch, got {matched} for "
+                            f"(lcb={lcb}, ucb={ucb}, amp={amp}, frr={frr}, s1={s1}, exp={exp_usd})"
+                        )
+                        decision = classify_month3_decision(
+                            diff_lift_lcb=lcb,
+                            diff_lift_ucb=ucb,
+                            selection_amp_lcb=amp,
+                            false_rejection_rate=frr,
+                            stage1_reject_rate=s1,
+                            expansion_spent_usd=exp_usd,
+                        )
+                        assert decision == matched[0]
+                        branch_counts[decision] += 1
 
-    # Every one of the 5 branches must be reachable
+    # Every one of the 7 comparative branches must be reachable.
+    assert len(branch_counts) == 7
     for bname, cnt in branch_counts.items():
         assert cnt > 0, f"Branch {bname} was never reached!"
 
-    # Invalid inputs must raise ValueError
+    # Explicit budget-ceiling transition test: < $1,500 extends; >= $1,500 publishes null.
+    assert (
+        classify_month3_decision(
+            diff_lift_lcb=0.02,
+            diff_lift_ucb=0.18,
+            selection_amp_lcb=0.03,
+            false_rejection_rate=0.10,
+            stage1_reject_rate=0.25,
+            expansion_spent_usd=500.0,
+        )
+        == "INCONCLUSIVE_EXTEND_SAMPLING"
+    )
+    assert (
+        classify_month3_decision(
+            diff_lift_lcb=0.02,
+            diff_lift_ucb=0.18,
+            selection_amp_lcb=0.03,
+            false_rejection_rate=0.10,
+            stage1_reject_rate=0.25,
+            expansion_spent_usd=1500.0,
+        )
+        == "INCONCLUSIVE_PUBLISH_NULL"
+    )
+
+    # Invalid inputs must raise ValueError.
     with pytest.raises(ValueError):
-        classify_month3_decision(harm_rate=0.05, harm_lcb=0.10, harm_ucb=0.20, false_rejection_rate=0.1, stage1_reject_rate=0.2)
+        classify_month3_decision(
+            diff_lift_lcb=0.20,
+            diff_lift_ucb=0.10,
+            selection_amp_lcb=0.0,
+            false_rejection_rate=0.1,
+            stage1_reject_rate=0.2,
+        )
     with pytest.raises(ValueError):
-        classify_month3_decision(harm_rate=0.25, harm_lcb=0.10, harm_ucb=0.20, false_rejection_rate=0.1, stage1_reject_rate=0.2)
+        classify_month3_decision(
+            diff_lift_lcb=-1.5,
+            diff_lift_ucb=0.10,
+            selection_amp_lcb=0.0,
+            false_rejection_rate=0.1,
+            stage1_reject_rate=0.2,
+        )
     with pytest.raises(ValueError):
-        classify_month3_decision(harm_rate=-0.01, harm_lcb=0.0, harm_ucb=0.20, false_rejection_rate=0.1, stage1_reject_rate=0.2)
+        classify_month3_decision(
+            diff_lift_lcb=0.05,
+            diff_lift_ucb=0.20,
+            selection_amp_lcb=0.0,
+            false_rejection_rate=1.1,
+            stage1_reject_rate=0.2,
+        )
     with pytest.raises(ValueError):
-        classify_month3_decision(harm_rate=0.05, harm_lcb=0.0, harm_ucb=0.20, false_rejection_rate=1.1, stage1_reject_rate=0.2)
+        classify_month3_decision(
+            diff_lift_lcb=0.05,
+            diff_lift_ucb=0.20,
+            selection_amp_lcb=0.0,
+            false_rejection_rate=0.1,
+            stage1_reject_rate=0.2,
+            expansion_spent_usd=-10.0,
+        )
 
 
 # ---------------------------------------------------------------------------

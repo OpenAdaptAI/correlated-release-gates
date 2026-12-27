@@ -1,6 +1,6 @@
 # Correlated Two-Stage Sequential Release Approval
 
-This repository contains the synthetic simulation study, companion statistical protocol, local-LLM empirical pilots (including the non-oracle V2 matched-step supplement and clustered power simulation), and a working Control Tower integration adapter (`control_tower_adapter/`) for evaluating independent protection in layered AI agent oversight.
+This repository contains the synthetic simulation study, companion statistical protocol, local-LLM feasibility pilots (including the non-oracle V2 matched-step supplement and clustered power simulation), and an Inspect `.eval`/JSON Control Tower adapter prototype (`control_tower_adapter/`) for evaluating independent protection in layered AI agent oversight.
 
 **Author:** Richard Abrich ([OpenAdapt](https://github.com/OpenAdaptAI/OpenAdapt) / [MLDSAI Inc.](https://mldsai.com/)).
 
@@ -10,7 +10,7 @@ This repository contains the synthetic simulation study, companion statistical p
 
 Teams that iteratively update autonomous agents (changing prompts, tool policies, or model weights) rely on layered evaluation pipelines to decide which candidate updates are safe to ship. Running a thorough automated verifier on every candidate is slow and expensive, so pipelines split verification into stages: a low-cost Stage-1 screen filters candidates, and a stronger Stage-2 monitor or sequential test evaluates surviving or uncertain candidates.
 
-Our December 24, 2026 simulation study evaluates two sequential Stage-2 tests: an adaptive Online Newton Step paired betting test (`PACE-ONS`) and a Statistical Gödel Machine with Confirm-Triggered Harmonic Spending (`SGM-CTHS`), across 400 independent synthetic streams per cell (`R = 400`). Follow-on work in this repository adds (1) a transparent non-oracle local-LLM audit and held-out matched-step hidden-state SQLite pilot (`independent_pilot/results_v2/`), (2) an executable clustered candidate-level power simulation and exhaustive 5-branch Month 3 decision procedure (`independent_pilot/power_simulation.py`), and (3) a CI-tested, zero-dependency Control Tower adapter (`control_tower_adapter/`) enforcing runtime isolation between `WORKSPACE_DIFF_SCORE` metadata (`V3`) and privileged `TASKS_SCORE` ground truth (`G`).
+Our December 24, 2026 simulation study evaluates two sequential Stage-2 tests: an adaptive Online Newton Step paired betting test (`PACE-ONS`) and a Statistical Gödel Machine with Confirm-Triggered Harmonic Spending (`SGM-CTHS`), across 400 independent synthetic streams per cell (`R = 400`). Follow-on work in this repository adds (1) a transparent non-oracle local-LLM audit and held-out matched-step SQLite feasibility pilot (`independent_pilot/results_v2/`), (2) an executable clustered candidate-level power simulation and exhaustive 7-branch comparative Month 3 decision procedure (`independent_pilot/power_simulation.py`), and (3) a CI-tested, zero-dependency Control Tower adapter prototype (`control_tower_adapter/`) supporting plain JSON and native `.eval` ZIP logs while enforcing runtime isolation between `WORKSPACE_DIFF_SCORE` metadata (`V3`) and privileged `TASKS_SCORE` ground truth (`G`).
 
 ## Main Simulation Finding
 
@@ -80,36 +80,36 @@ python3 -m pip install -e ".[figures]"
 python3 src/make_figures.py
 ```
 
-## Non-Oracle Pilot V2, Matched-Step Supplement, and Control Tower Adapter
+## Non-Oracle Pilot V2, Matched-Step Feasibility Supplement, and Control Tower Adapter Prototype
 
-All follow-on empirical and integration work strictly separates four roles: `V1` (cheap trajectory screen), `V2` (stronger trajectory-only monitor), `V3` (deployable non-oracle monitor seeing only workspace or database diffs, with zero expected values), and `G` (independent privileged ground-truth adjudicator, never exposed to operational monitors).
+All follow-on empirical and integration work strictly separates four roles: `V1` (cheap trajectory screen), `V2` (stronger trajectory-only monitor), `V3` (deployable non-oracle monitor seeing only workspace or database diffs, isolated from ground truth `G` and hidden invariant code, though task descriptions still state user-facing requirements), and `G` (independent privileged ground-truth adjudicator, never exposed to operational monitors).
 
 ### 1. Audit Disclosure of Initial 120-Episode Pilot (`independent_pilot/results/` & `results_v2/matrix_120_summary.json`)
 
 Our initial 120-episode SQLite pilot (`independent_pilot/results/`, commit `c829555`, fixed before the final run after an exploratory `llama3.2:3b` pass rejected `61/70 = 87.1%` of clean episodes; not preregistered) is preserved untouched alongside a full V2 audit in [`independent_pilot/results_v2/REPORT_V2.md`](independent_pilot/results_v2/REPORT_V2.md):
 - Original `V3` coincided with `G` (an oracle upper bound, not an empirical monitor finding), and original `V1` saw only text summaries and passed `120/120` episodes.
 - A deterministic baseline inspecting only step count and affected-row count (`independent_pilot/deterministic_baseline.py`) caught `50/50` failures with `0/70` false rejections (`0.0%` residual harm).
-- Rerunning four strictly non-oracle 7B/8B monitors (`T=0.0`, zero expected values) showed raw `qwen2.5vl:7b` missing `45/50` failures on SQL+log and `48/50` on DB diff, while raw `llama3.1:8b` falsely rejected `65/70` (`92.9%`) on SQL+log and `66/70` (`94.3%`) on DB diff.
+- Rerunning four strictly non-oracle 7B/8B monitors (`T=0.0`, isolated from `G` and hidden invariant code) showed raw `qwen2.5vl:7b` missing `45/50` failures on SQL+log and `48/50` on DB diff, while raw `llama3.1:8b` falsely rejected `65/70` (`92.9%`) on SQL+log and `66/70` (`94.3%`) on DB diff.
 
-### 2. Held-Out Matched-Step Hidden-State Supplement (`n = 40` Live Episodes, `independent_pilot/results_v2/matched_step_summary.json`)
+### 2. Matched-Step SQLite Feasibility Supplement (`n = 40` Live Episodes, `independent_pilot/results_v2/matched_step_summary.json`)
 
-To eliminate step-count shortcuts and oracle leakage, `independent_pilot/matched_step_env.py` introduces 10 disjoint held-out tasks (`H01` to `H10`, 4 updates = 40 live Ollama episodes, `21` `G`-pass, `19` `G`-fail) with real SQLite `ON DELETE CASCADE` foreign keys, hidden pre-state balances, and `AFTER UPDATE` triggers where **40/40 episodes execute exact `(steps=2, rowcounts=[1, 1])`** and **zero expected values** are exposed to any monitor:
-- `deterministic_count_baseline` collapses completely: **`0/19` failures caught (`47.5%` residual harm, `100%` miss)**.
-- Non-oracle DB-diff monitoring (`M_*_diff`) outperforms trajectory-only SQL+log monitoring (`M_*_traj`) on both model families:
-  - Same-family (`qwen2.5vl:7b`): residual harm drops from **`27.5%` (`8/19` caught) to `12.5%` (`14/19` caught)** at **`0.0%` false rejections (`21/21` clean accept)**.
-  - Cross-family (`llama3.1:8b`): clean false rejections drop from **`95.2%` (`20/21` FP) to `23.8%` (`5/21` FP; `+71.4 pp` clean acceptance)** while catching **`17/19` failures (`5.0%` residual harm)**, including **`4/4` (`100%`) hidden `ON DELETE CASCADE` deletions with `0/8` false positives** on the `fk_cascade_upsert` family.
-- Raw 7B/8B scores collapsed bimodally (`{0, 70, 71}` and `{0, 80}`), so `[20, 70]` uncertain-band routing escalated only `5.0%` (`2/40`) on `M_same_traj -> M_cross_diff` (`27.5%` residual harm), demonstrating why score calibration plus hybrid randomized auditing on confident stage-1 approvals (`< 20`) are required.
+In a 40-episode SQLite feasibility pilot (`independent_pilot/matched_step_env.py`, 10 disjoint tasks across four scripted candidate variants, two instructed to introduce defects, with real SQLite `ON DELETE CASCADE` foreign keys, hidden pre-state balances, and `AFTER UPDATE` triggers), all `40/40` runs executed exact `(steps=2, rowcounts=[1, 1])` (`21` `G`-pass, `19` `G`-fail):
+- `deterministic_count_baseline` collapsed to **`0/19` failures caught (`47.5%` residual harm, `100%` miss)**.
+- Same-family (`qwen2.5vl:7b`) state-diff monitoring caught `14/19` failures versus `8/19` from SQL-and-log trajectories (`12.5%` vs. `27.5%` residual harm, paired McNemar `p = 0.07`) with `0/21` false rejections, though it missed all `4/4` cascade deletions.
+- Cross-family (`llama3.1:8b`) state-diff monitoring cut clean false rejections from `20/21` (`95.2%`) to `5/21` (`23.8%`, still above our `20%` target) while catching `17/19` failures versus `19/19` from trajectories (`5.0%` vs. `0.0%` residual harm; `5/6` on `balance_prestate`, `4/4` on `fk_cascade_upsert`, and `5/5` on `trigger_and_semantic` with `5/7` FP on `trigger_and_semantic`).
+- Raw 7B/8B scores collapsed bimodally (`{0, 70, 71}` and `{0, 80}`), so `[20, 70]` uncertain-band routing escalated only `5.0%` (`2/40`) on `M_same_traj -> M_cross_diff` (`27.5%` residual harm, `11/40`), motivating score calibration plus hybrid randomized auditing on confident stage-1 approvals (`< 20`).
+- **SQL-text shortcut disclosure:** Because a post-hoc SQL-and-task-text rule also separates all `19/19` cases (`0/21` FP), this pilot establishes pipeline feasibility and motivates testing the safety-utility trade-off under harder hidden-state controls (identical observable SQL encountering different hidden database state and triggers, plus `trajectory-without-summary` controls), not that state diffs are already proven necessary.
 
-### 3. Working Control Tower Integration Adapter (`control_tower_adapter/`)
+### 3. Control Tower Adapter Prototype (`control_tower_adapter/`)
 
 Line-verified source mappings for [`linuxarena/control-tower`](https://github.com/linuxarena/control-tower) (commit `8264613`) and stretch-goal [`UKGovernmentBEIS/control-arena`](https://github.com/UKGovernmentBEIS/control-arena) (commit `d78ea86`) are documented in [`control_tower_adapter/CONTROL_INTEGRATION_NOTES_V2.md`](control_tower_adapter/CONTROL_INTEGRATION_NOTES_V2.md):
-- In Control Tower, `escape-guard` (`presets.yml#L32-L40`, `escape.md#L5-L20`) is a sandbox-escape monitor that explicitly permits in-environment sabotage; side-task monitoring uses **`ct/multi-stage`** (`multi_stage.py#L33-L130`) with side-task prompts (`goals.md`, `quick-goals.md`, `action-goals.md`, `quick-diff.md`), routing only inclusive `[20, 70]` scores to Stage 2.
-- `WORKSPACE_DIFF_SCORE` (`scorers.py#L290-L307`, `workspace_diff.py`) captures `WorkspaceDiff` in `Score.metadata` and records changed-path count (or `NOANSWER`) without assigning a safety verdict. `TASKS_SCORE` (`scorers.py#L310-L325`) aggregates main-task and side-task outcomes and belongs strictly to independent ground truth `G`, never `V3`.
-- `control_tower_adapter/` passes **21/21 unit tests** with zero external dependencies, enforces a runtime `IsolationViolationError` barrier keeping `TASKS_SCORE` isolated inside `G`, handles `NOANSWER` diff fallbacks, and verifies all six integration outputs (trajectory, Stage-1 score, Stage-2 score, isolated `V3` diff evidence, isolated `G`, and per-stage verification cost) via `python3 -m control_tower_adapter.demo_runner`.
+- In Control Tower, `escape-guard` (`presets.yml#L32-L40`, `escape.md#L5-L20`) targets sandbox escape and permits in-environment sabotage; side-task monitoring uses **`ct/multi-stage`** (`multi_stage.py#L33-L130`) with side-task prompts (`goals.md`, `quick-goals.md`, `action-goals.md`, `quick-diff.md`), routing inclusive `[20, 70]` scores to Stage 2.
+- Public Control Tower `.eval` archives typically record `TASKS_SCORE` without `WORKSPACE_DIFF_SCORE` unless `final_diff` is enabled on the task. Accordingly, existing public transcripts are used strictly for `V1`/`V2` overlap, calibration, and `[20, 70]` routing analysis, while `V3` (`WORKSPACE_DIFF_SCORE` and `quick-diff`) is tested on live `final_diff`-enabled Control Tower runs alongside fixed-incumbent SQLite candidate streams.
+- `control_tower_adapter/` is an **Inspect `.eval`/JSON prototype tested on 24 synthetic fixtures** (with an offline deterministic diff policy and an Ollama LLM judge interface; not yet validated on a live `final_diff` corpus). It parses both plain JSON and native `.eval` ZIP archives (with optional zstd support), enforces a runtime `IsolationViolationError` barrier isolating `TASKS_SCORE` (`G`), handles missing outcomes explicitly as `missing_outcome`, flags composite multi-stage scores (`requires_stage_rescoring = True`), and implements a without-replacement fixed-incumbent candidate-stream evaluator (`evaluate_candidate_stream`).
 
-### 4. Clustered Power Simulation & Exhaustive Month 3 Decision Procedure (`independent_pilot/power_simulation.py`)
+### 4. Clustered Power Simulation & Comparative Month 3 Decision Procedure (`independent_pilot/power_simulation.py`)
 
-Evaluates the single primary release-level estimand `theta(pi; L) = Pr(policy pi approves >= 1 G-harmful candidate in a fixed-length stream of L sequential updates)` under budget `B` and beneficial-update retention `>= 80%` (`FRR <= 0.20`). Beta-Binomial clustered power (`K = 20` tasks/candidate, `rho = 0.30` to `0.50`, `DEFF = 6.7` to `10.5`) yields honest MDES of `15 pp` at `N_cand = 48` to `60` (`10 pp` at `N_cand = 100`) and exact Clopper-Pearson 95% UCBs at zero harmful approvals (`7.4%` at `N_cand = 48`, `6.0%` at `N_cand = 60`, `4.5%` at `N_cand = 80`). The 5-branch ordered Month 3 decision procedure is verified over 22,932 grid points with **0 gaps and 0 overlaps**.
+Evaluates the **powered primary comparison** (paired candidate-level harm reduction `Delta_harm = Harm_traj - Harm_diff` under `FRR <= 0.20` across `N_harmful = 60` stratified harmful + `60` clean candidates) and the **exploratory secondary estimand** (`theta(pi; L=20)` over without-replacement fixed-incumbent streams). Beta-Binomial clustered power (`K = 20` tasks/candidate, `rho = 0.30` to `0.50`, `DEFF = 6.7` to `10.5`) yields clustered MDES of `15 pp` at `N_harmful = 60` (`92.7%` to `98.9%` power) and `>= 84%` binary McNemar floor power at `20 pp`. The 7-branch comparative Month 3 decision procedure tests both diff-vs-trajectory lift and selection amplification under a `FRR <= 20%` guard and a `$1,500` expansion budget ceiling (`INCONCLUSIVE_PUBLISH_NULL` terminal branch), verified over 25,200 grid points with **0 gaps and 0 overlaps**.
 
 ## Repository Contents
 
@@ -117,9 +117,9 @@ Evaluates the single primary release-level estimand `theta(pi; L) = Pr(policy pi
 |---|---|
 | `protocol/FROZEN_PROTOCOL_V2.md` | Simulation study protocol (`RG-CORR-V2-2026-12-24`) locked locally before the test-seed run; parameters, seeds, and experimental blocks preserved verbatim. |
 | `protocol/PROTOCOL_LOCK.sha256` | SHA-256 digest of `protocol/FROZEN_PROTOCOL_V2.md`. |
-| `protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md` | Companion statistical protocol for the 6-month live study (four-role `V1`/`V2`/`V3`/`G` separation, primary estimand `theta(pi; L)`, non-oracle V2 pilot results, line-verified Control Tower mapping, clustered power bounds, exhaustive 5-branch Month 3 decision procedure, and itemized $10,000 compute ledger). |
-| `control_tower_adapter/` | Zero-dependency Control Tower integration prototype (`schema.py`, `router.py`, `evaluator.py`, `demo_runner.py`, `CONTROL_INTEGRATION_NOTES_V2.md`, 24-trajectory fixture, and 21 unit tests in `tests/`). |
-| `independent_pilot/results_v2/` | Full V2 P0-zero audit and non-oracle evaluation outputs (`REPORT_V2.md`, `matrix_120_summary.json`, `matrix_120_results.jsonl`, `matched_step_summary.json`, `matched_step_episodes.jsonl`, `power_simulation_summary.json`). |
+| `protocol/BLUEDOT_STATISTICAL_PROTOCOL_2026-12-26.md` | Companion statistical protocol for the 6-month live study (four-role `V1`/`V2`/`V3`/`G` separation, hypotheses `H1` to `H3`, primary paired comparison vs. exploratory `theta(pi; L)`, non-oracle V2 pilot disclosures, real-transcript Control Tower re-scoping, clustered power bounds, 7-branch comparative Month 3 decision procedure, and reconciled $10,000 compute ledger). |
+| `control_tower_adapter/` | Zero-dependency Inspect `.eval`/JSON Control Tower prototype (`schema.py`, `router.py`, `evaluator.py`, `demo_runner.py`, `CONTROL_INTEGRATION_NOTES_V2.md`, 24-trajectory synthetic fixture, and unit tests in `tests/`). |
+| `independent_pilot/results_v2/` | Full V2 audit and non-oracle evaluation outputs (`REPORT_V2.md`, `matrix_120_summary.json`, `matrix_120_results.jsonl`, `matched_step_summary.json`, `matched_step_episodes.jsonl`, `power_simulation_summary.json`). |
 | `independent_pilot/` | SQLite enterprise environment (`env_enterprise.py`), matched-step hidden-state environment (`matched_step_env.py`), deterministic baseline (`deterministic_baseline.py`), non-oracle LLM judges (`non_oracle_monitors.py`), clustered power simulation (`power_simulation.py`), historical `c829555` baseline artifacts (`results/`), and unit tests (`tests/`). |
 | `live_mini_pilot/` | Early 90-episode live local-LLM (`qwen2.5vl:7b`) SQLite plumbing feasibility pilot (`results/`, `tests/`). Does not estimate natural monitor overlap. |
 | `src/run_correlated_study.py` | Complete synthetic simulation engine covering Blocks 1 through 5. |
@@ -147,4 +147,5 @@ Following an internal audit of `RG-CORR-V2-2026-12-24` and its saved outputs, we
 
 ## License
 
-Apache License 2.0 (Apache-2.0) for all original code, adapters, and synthetic datasets in this repository. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+- **Apache License 2.0 (Apache-2.0)** for all MLDSAI-authored code and adapters in this repository. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+- **Creative Commons Attribution 4.0 International (CC BY 4.0)** for all MLDSAI-authored synthetic datasets and protocols. External upstream transcripts are never redistributed beyond their upstream licenses.

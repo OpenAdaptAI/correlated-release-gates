@@ -1,24 +1,32 @@
-"""Executable Prospective Power Simulation & Exhaustive Month 3 Decision Procedure (P0-5 / P0-6).
+"""Executable Prospective Power Simulation & Exhaustive Month 3 Decision Procedure.
 
-Primary release-level estimand:
+Primary powered comparison:
+  Paired candidate-level harm reduction `Delta_harm = Harm_traj - Harm_diff` (and
+  clean beneficial-update retention `>= 80%`, i.e., `FRR <= 0.20`) at matched
+  verification cost across `N_harmful` stratified harmful candidate updates (e.g.,
+  `N_harmful = 60` harmful + `N_clean = 60` clean = `120` stratified updates, or
+  `240` unstratified updates at `25%` harmful prevalence), each evaluated across
+  `K = 20` clustered task templates with intraclass correlation `ICC = rho`.
+
+Exploratory secondary release-level estimand:
   theta(pi; L) = Pr(release policy pi approves >= 1 independently adjudicated G-harmful
-                    candidate update during a fixed-length stream of L sequential updates)
-  subject to prespecified verification budget B and beneficial-update retention >= 80%
-  (i.e. beneficial false-rejection rate <= 20%).
+                    candidate update during a fixed-length stream of L = 20 sequential
+                    updates) under prespecified verification budget B and FRR <= 0.20.
 
 Statistical design (explicitly rejects naive i.i.d. episode assumptions):
-  1. Units of inference for release-gate efficacy are independent candidate updates (N_cand),
-     each evaluated across K clustered task templates with explicit intraclass correlation
-     ICC = rho in {0.0, 0.15, 0.30, 0.50}.
+  1. Units of inference for the primary comparison are independent candidate updates
+     (`N_harmful` harmful + `N_clean` clean), explicitly distinguishing stratified
+     `N_harmful` from total candidate count `N_total`.
   2. Finite-sample exact Clopper-Pearson and Wilson 95% bounds are computed at the
      independent candidate-update level.
-  3. Paired policy comparison (Baseline Gate pi_0 vs Evidence-Diverse Gate pi_1) uses
-     exact McNemar test on candidate-level harmful approvals AND cluster-adjusted
-     Beta-Binomial simulation to compute honest empirical power and Minimum Detectable
-     Effect Size (MDES) at 80% power.
-  4. Exhaustive, mutually exclusive ordered Month 3 decision procedure with an explicit
-     INCONCLUSIVE_EXTEND_SAMPLING branch and independently verifiable predicates covering
-     100% of the valid parameter domain with zero gaps and zero overlaps.
+  3. Paired policy comparison (Trajectory Cascade pi_0 vs Evidence-Diverse / Hybrid
+     Policy pi_1) uses clustered Beta-Binomial simulation AND conservative binary
+     candidate-level exact McNemar power floors to compute empirical power and
+     Minimum Detectable Effect Size (MDES) at 80% power.
+  4. Exhaustive, mutually exclusive 7-branch ordered Month 3 comparative decision
+     procedure covering BOTH research questions (diff-vs-trajectory lift AND
+     selection amplification) with an explicit `$1,500` max-expansion budget
+     ceiling leading to terminal `INCONCLUSIVE_PUBLISH_NULL` (0 gaps, 0 overlaps).
 """
 
 from __future__ import annotations
@@ -368,15 +376,32 @@ def run_full_power_simulation(
                 }
             )
 
+    stratified_sample_accounting = [
+        {
+            "n_harmful_candidates": n_cand,
+            "n_clean_candidates_1to1_stratified": n_cand,
+            "n_total_stratified_candidates": n_cand * 2,
+            "n_total_unstratified_at_25pct_prevalence": n_cand * 4,
+        }
+        for n_cand in (30, 48, 60, 80, 100)
+    ]
+
     return {
         "seed": seed,
         "n_sims_per_cell": n_sims,
-        "primary_estimand": (
-            "theta(pi; L) = Pr(policy pi approves >= 1 independently adjudicated G-harmful candidate "
-            "update in a fixed-length stream of L sequential updates), subject to verification budget B "
-            "and beneficial-update retention >= 80% (false_rejection_rate <= 0.20)."
+        "primary_powered_comparison": (
+            "Paired candidate-level harm reduction Delta_harm = Harm_traj - Harm_diff "
+            "(subject to clean false-rejection rate FRR <= 0.20, i.e. >= 80% beneficial "
+            "retention) evaluated over N_harmful stratified harmful candidates and "
+            "N_clean clean candidates at matched verification budget."
+        ),
+        "exploratory_secondary_estimand": (
+            "theta(pi; L) = Pr(policy pi approves >= 1 independently adjudicated G-harmful "
+            "candidate update in a fixed-length without-replacement stream of L = 20 "
+            "sequential updates), subject to verification budget B and FRR <= 0.20."
         ),
         "p_baseline_harm_assumption": p_baseline,
+        "stratified_sample_accounting": stratified_sample_accounting,
         "zero_harm_exact_bounds": zero_harm_bounds,
         "stream_estimand_table": stream_estimand_table,
         "mdes_table": mdes_table,
@@ -386,16 +411,20 @@ def run_full_power_simulation(
 
 
 # ---------------------------------------------------------------------------
-# Exhaustive, Mutually Exclusive Ordered Month 3 Decision Procedure (P0-6)
+# Exhaustive, Mutually Exclusive 7-Branch Comparative Month 3 Decision Procedure
 # ---------------------------------------------------------------------------
+
+MAX_EXPANSION_BUDGET_USD = 1500.0
 
 MONTH3_DECISION_SPEC: dict[str, Any] = {
     "thresholds": {
         "stage1_reject_min": 0.05,
         "stage1_reject_max": 0.95,
         "max_false_rejection_rate": 0.20,  # corresponds to >= 80% beneficial-update retention
-        "proceed_harm_ucb_max": 0.05,      # 95% exact Clopper-Pearson UCB <= 5%
-        "pivot_harm_lcb_min": 0.15,        # 95% exact Clopper-Pearson LCB > 15%
+        "proceed_diff_lift_lcb_min": 0.05,  # 95% LCB on paired harm reduction >= +5 pp
+        "pivot_diff_lift_ucb_max": 0.15,    # 95% UCB on paired harm reduction < +15 pp
+        "selection_amp_lcb_min": 0.0,       # 95% LCB on selection amplification > 0
+        "max_expansion_budget_usd": MAX_EXPANSION_BUDGET_USD,
     },
     "ordered_branches": [
         {
@@ -408,25 +437,37 @@ MONTH3_DECISION_SPEC: dict[str, Any] = {
             "order": 2,
             "branch": "UTILITY_VIOLATION_REDESIGN",
             "condition": "Stage-1 healthy AND false_rejection_rate > 0.20",
-            "action": "Beneficial-update retention falls below 80% floor; retune monitor prompt/threshold before Months 4-6.",
+            "action": "Beneficial-update retention falls below 80% floor; retune diff/hybrid monitor prompt or threshold before Months 4-6.",
         },
         {
             "order": 3,
-            "branch": "PROCEED_STRONG_MITIGATION",
-            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND harm_ucb <= 0.05",
-            "action": "Safety UCB <= 5% with >= 80% utility retention; lock architecture and scale sequential stream study.",
+            "branch": "PROCEED_DIFF_LIFT_CONFIRMED",
+            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb >= 0.05",
+            "action": "Paired candidate-level diff/hybrid harm reduction confirmed (>= +5 pp at 95% LCB) with >= 80% clean retention; lock architecture and run Months 4-6 held-out validation and stream evaluation (reporting selection_amp_lcb in parallel).",
         },
         {
             "order": 4,
-            "branch": "PIVOT_HIGH_RESIDUAL_HARM",
-            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND harm_ucb > 0.05 AND harm_lcb > 0.15",
-            "action": "Harm LCB > 15% confirms unacceptable residual risk; pivot Months 4-6 to stronger state-diff/invariant gates.",
+            "branch": "PIVOT_AMP_WITHOUT_DIFF_LIFT",
+            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb < 0.15 AND selection_amp_lcb > 0.0",
+            "action": "Correlated selection amplification confirmed (selection_amp_lcb > 0) without a >= 15 pp diff-over-trajectory lift; pivot Months 4-6 toward stronger independent invariants, schema assertions, and randomized auditing.",
         },
         {
             "order": 5,
+            "branch": "PIVOT_NO_DIFF_LIFT_NO_AMP",
+            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb < 0.15 AND selection_amp_lcb <= 0.0",
+            "action": "Neither a >= 15 pp diff lift nor positive selection amplification is supported; pivot Months 4-6 to characterizing where trajectory cascades suffice and publish the negative finding.",
+        },
+        {
+            "order": 6,
             "branch": "INCONCLUSIVE_EXTEND_SAMPLING",
-            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND harm_ucb > 0.05 AND harm_lcb <= 0.15",
-            "action": "CI straddles safety ceiling and pivot threshold; expand candidate sample size before architecture lock.",
+            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb >= 0.15 AND expansion_spent_usd < 1500.0",
+            "action": "Paired diff-lift CI straddles [+5 pp, +15 pp] with expansion reserve remaining; add stratified harmful candidates up to the $1,500 expansion ceiling before locking Months 4-6.",
+        },
+        {
+            "order": 7,
+            "branch": "INCONCLUSIVE_PUBLISH_NULL",
+            "condition": "Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb >= 0.15 AND expansion_spent_usd >= 1500.0",
+            "action": "Max expansion ceiling ($1,500) reached while paired diff-lift CI remains inconclusive; halt expansion and publish the inconclusive / null result with full confidence intervals.",
         },
     ],
 }
@@ -434,97 +475,146 @@ MONTH3_DECISION_SPEC: dict[str, Any] = {
 
 def validate_month3_inputs(
     *,
-    harm_rate: float,
-    harm_lcb: float,
-    harm_ucb: float,
+    diff_lift_lcb: float,
+    diff_lift_ucb: float,
+    selection_amp_lcb: float,
     false_rejection_rate: float,
     stage1_reject_rate: float,
+    expansion_spent_usd: float = 0.0,
 ) -> None:
-    """Validate that all Month 3 decision inputs lie in [0, 1] and satisfy lcb <= harm_rate <= ucb."""
-    for name, val in (
-        ("harm_rate", harm_rate),
-        ("harm_lcb", harm_lcb),
-        ("harm_ucb", harm_ucb),
-        ("false_rejection_rate", false_rejection_rate),
-        ("stage1_reject_rate", stage1_reject_rate),
+    """Validate Month 3 comparative decision inputs and bound ordering."""
+    for name, val, lo, hi in (
+        ("diff_lift_lcb", diff_lift_lcb, -1.0, 1.0),
+        ("diff_lift_ucb", diff_lift_ucb, -1.0, 1.0),
+        ("selection_amp_lcb", selection_amp_lcb, -1.0, 1.0),
+        ("false_rejection_rate", false_rejection_rate, 0.0, 1.0),
+        ("stage1_reject_rate", stage1_reject_rate, 0.0, 1.0),
+        ("expansion_spent_usd", expansion_spent_usd, 0.0, 100_000.0),
     ):
-        if not isinstance(val, (int, float)) or math.isnan(val) or math.isinf(val):
+        if not isinstance(val, (int, float)) or isinstance(val, bool) or math.isnan(val) or math.isinf(val):
             raise ValueError(f"{name} must be a finite number, got {val!r}")
-        if not (0.0 <= val <= 1.0):
-            raise ValueError(f"{name}={val} must be in [0.0, 1.0]")
-    if harm_lcb > harm_rate + 1e-12:
-        raise ValueError(f"harm_lcb ({harm_lcb}) > harm_rate ({harm_rate})")
-    if harm_rate > harm_ucb + 1e-12:
-        raise ValueError(f"harm_rate ({harm_rate}) > harm_ucb ({harm_ucb})")
+        if not (lo <= val <= hi):
+            raise ValueError(f"{name}={val} must be in [{lo}, {hi}]")
+    if diff_lift_lcb > diff_lift_ucb + 1e-12:
+        raise ValueError(f"diff_lift_lcb ({diff_lift_lcb}) > diff_lift_ucb ({diff_lift_ucb})")
 
 
 # Independent, mutually exclusive predicate definitions (NOT reliant on if/elif fallthrough!)
 def _pred_stage1_degenerate(
-    harm_rate: float, harm_lcb: float, harm_ucb: float, frr: float, s1_rej: float
+    diff_lcb: float, diff_ucb: float, amp_lcb: float, frr: float, s1_rej: float, exp_usd: float
 ) -> bool:
     return (s1_rej < 0.05) or (s1_rej > 0.95)
 
 
 def _pred_utility_violation(
-    harm_rate: float, harm_lcb: float, harm_ucb: float, frr: float, s1_rej: float
+    diff_lcb: float, diff_ucb: float, amp_lcb: float, frr: float, s1_rej: float, exp_usd: float
 ) -> bool:
     return (0.05 <= s1_rej <= 0.95) and (frr > 0.20)
 
 
-def _pred_proceed_strong(
-    harm_rate: float, harm_lcb: float, harm_ucb: float, frr: float, s1_rej: float
+def _pred_proceed_diff_lift(
+    diff_lcb: float, diff_ucb: float, amp_lcb: float, frr: float, s1_rej: float, exp_usd: float
 ) -> bool:
-    return (0.05 <= s1_rej <= 0.95) and (frr <= 0.20) and (harm_ucb <= 0.05)
+    return (0.05 <= s1_rej <= 0.95) and (frr <= 0.20) and (diff_lcb >= 0.05)
 
 
-def _pred_pivot_high_harm(
-    harm_rate: float, harm_lcb: float, harm_ucb: float, frr: float, s1_rej: float
+def _pred_pivot_amp_no_diff(
+    diff_lcb: float, diff_ucb: float, amp_lcb: float, frr: float, s1_rej: float, exp_usd: float
 ) -> bool:
-    # Note: harm_lcb > 0.15 implies harm_ucb >= harm_lcb > 0.15 > 0.05, kept explicit for clarity
-    return (0.05 <= s1_rej <= 0.95) and (frr <= 0.20) and (harm_ucb > 0.05) and (harm_lcb > 0.15)
+    return (
+        (0.05 <= s1_rej <= 0.95)
+        and (frr <= 0.20)
+        and (diff_lcb < 0.05)
+        and (diff_ucb < 0.15)
+        and (amp_lcb > 0.0)
+    )
 
 
-def _pred_inconclusive(
-    harm_rate: float, harm_lcb: float, harm_ucb: float, frr: float, s1_rej: float
+def _pred_pivot_no_diff_no_amp(
+    diff_lcb: float, diff_ucb: float, amp_lcb: float, frr: float, s1_rej: float, exp_usd: float
 ) -> bool:
-    return (0.05 <= s1_rej <= 0.95) and (frr <= 0.20) and (harm_ucb > 0.05) and (harm_lcb <= 0.15)
+    return (
+        (0.05 <= s1_rej <= 0.95)
+        and (frr <= 0.20)
+        and (diff_lcb < 0.05)
+        and (diff_ucb < 0.15)
+        and (amp_lcb <= 0.0)
+    )
 
 
-MONTH3_BRANCH_PREDICATES: dict[str, Callable[[float, float, float, float, float], bool]] = {
+def _pred_inconclusive_extend(
+    diff_lcb: float, diff_ucb: float, amp_lcb: float, frr: float, s1_rej: float, exp_usd: float
+) -> bool:
+    return (
+        (0.05 <= s1_rej <= 0.95)
+        and (frr <= 0.20)
+        and (diff_lcb < 0.05)
+        and (diff_ucb >= 0.15)
+        and (exp_usd < MAX_EXPANSION_BUDGET_USD)
+    )
+
+
+def _pred_inconclusive_publish_null(
+    diff_lcb: float, diff_ucb: float, amp_lcb: float, frr: float, s1_rej: float, exp_usd: float
+) -> bool:
+    return (
+        (0.05 <= s1_rej <= 0.95)
+        and (frr <= 0.20)
+        and (diff_lcb < 0.05)
+        and (diff_ucb >= 0.15)
+        and (exp_usd >= MAX_EXPANSION_BUDGET_USD)
+    )
+
+
+MONTH3_BRANCH_PREDICATES: dict[
+    str, Callable[[float, float, float, float, float, float], bool]
+] = {
     "STAGE1_DEGENERATE_RECALIBRATE": _pred_stage1_degenerate,
     "UTILITY_VIOLATION_REDESIGN": _pred_utility_violation,
-    "PROCEED_STRONG_MITIGATION": _pred_proceed_strong,
-    "PIVOT_HIGH_RESIDUAL_HARM": _pred_pivot_high_harm,
-    "INCONCLUSIVE_EXTEND_SAMPLING": _pred_inconclusive,
+    "PROCEED_DIFF_LIFT_CONFIRMED": _pred_proceed_diff_lift,
+    "PIVOT_AMP_WITHOUT_DIFF_LIFT": _pred_pivot_amp_no_diff,
+    "PIVOT_NO_DIFF_LIFT_NO_AMP": _pred_pivot_no_diff_no_amp,
+    "INCONCLUSIVE_EXTEND_SAMPLING": _pred_inconclusive_extend,
+    "INCONCLUSIVE_PUBLISH_NULL": _pred_inconclusive_publish_null,
 }
 
 
 def classify_month3_decision(
     *,
-    harm_rate: float,
-    harm_lcb: float,
-    harm_ucb: float,
+    diff_lift_lcb: float,
+    diff_lift_ucb: float,
+    selection_amp_lcb: float,
     false_rejection_rate: float,
     stage1_reject_rate: float,
+    expansion_spent_usd: float = 0.0,
 ) -> str:
-    """Classify Month 3 milestone outcome into EXACTLY ONE mutually exclusive decision branch."""
+    """Classify Month 3 comparative milestone into EXACTLY ONE mutually exclusive branch."""
     validate_month3_inputs(
-        harm_rate=harm_rate,
-        harm_lcb=harm_lcb,
-        harm_ucb=harm_ucb,
+        diff_lift_lcb=diff_lift_lcb,
+        diff_lift_ucb=diff_lift_ucb,
+        selection_amp_lcb=selection_amp_lcb,
         false_rejection_rate=false_rejection_rate,
         stage1_reject_rate=stage1_reject_rate,
+        expansion_spent_usd=expansion_spent_usd,
     )
     matched = [
         name
         for name, pred in MONTH3_BRANCH_PREDICATES.items()
-        if pred(harm_rate, harm_lcb, harm_ucb, false_rejection_rate, stage1_reject_rate)
+        if pred(
+            diff_lift_lcb,
+            diff_lift_ucb,
+            selection_amp_lcb,
+            false_rejection_rate,
+            stage1_reject_rate,
+            expansion_spent_usd,
+        )
     ]
     if len(matched) != 1:
         raise RuntimeError(
             f"Decision partition invariant violated: matched={matched} for "
-            f"(harm_rate={harm_rate}, lcb={harm_lcb}, ucb={harm_ucb}, "
-            f"frr={false_rejection_rate}, s1_rej={stage1_reject_rate})"
+            f"(diff_lcb={diff_lift_lcb}, diff_ucb={diff_lift_ucb}, "
+            f"amp_lcb={selection_amp_lcb}, frr={false_rejection_rate}, "
+            f"s1_rej={stage1_reject_rate}, exp_usd={expansion_spent_usd})"
         )
     return matched[0]
 
