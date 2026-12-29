@@ -230,7 +230,7 @@ Power is evaluated strictly at the **independent candidate-update level** using 
 | 100 | 0.30 | 6.70 | 298.5 | 94.7% | 100.0% | 100.0% | 96.1% | 100.0% | 97.7% | 10 pp |
 | 100 | 0.50 | 10.50 | 190.5 | 84.1% | 99.5% | 100.0% | 85.5% | 99.3% | 98.5% | 10 pp |
 
-Month 3 `LCB >= +5 pp` milestone power at `N_harmful = 60` (`rho = 0.30` to `0.50`): one-sided 95% bound yields `26.2%` to `33.7%` at `10 pp` lift, `66.9%` to `81.7%` at `15 pp` lift, and `93.3%` to `99.3%` at `20 pp` lift (two-sided 95% sensitivity: `15.9%` to `22.3%`, `53.7%` to `72.6%`, and `88.0%` to `97.9%`). Month 3 is an **adaptive development milestone**, reserving confirmatory inference for the independently locked Month 4 holdout (with a single prespecified Bonferroni `alpha/2` adjustment if the `$1,500`-capped extension look is triggered).
+Month 3 `LCB >= +5 pp` harm-component milestone probability at `N_harmful = 60` (`rho = 0.30` to `0.50`, `r = 0.40`): one-sided 95% bound yields `26.2%` to `33.7%` at `10 pp` lift, `66.9%` to `81.7%` at `15 pp` lift, and `93.3%` to `99.3%` at `20 pp` lift (across both `ICC = 0.30` to `0.50` and paired correlation `r = 0.00` to `0.40`, conditional harm-component power at `15 pp` lift is `82%` to `99%` vs. zero and `52%` to `82%` for one-sided 95% `LCB >= +5 pp`; two-sided 95% sensitivity at `r = 0.40`: `15.9%` to `22.3%`, `53.7%` to `72.6%`, and `88.0%` to `97.9%`). All Month 3 analyses and any optional `$1,500`-capped sample extension are strictly **adaptive/exploratory**, reserving **one fixed, independent Month 4 confirmatory test** (freezing one primary confirmatory comparison: `V1 -> V3 diff + hybrid audit` vs. `V1 -> V2 trajectory cascade`, with other arms secondary).
 
 ### 4.3 Exhaustive, Mutually Exclusive 7-Branch Comparative Month 3 Decision Procedure
 
@@ -238,25 +238,25 @@ Month 3 `LCB >= +5 pp` milestone power at `N_harmful = 60` (`rho = 0.30` to `0.5
 |---:|---|---|---|
 | 1 | `STAGE1_DEGENERATE_RECALIBRATE` | `stage1_reject_rate < 0.05 OR stage1_reject_rate > 0.95` | Stage-1 screen is non-discriminative; recalibrate Stage-1 threshold/surface before Months 4 to 6. |
 | 2 | `UTILITY_VIOLATION_REDESIGN` | `Stage-1 healthy AND false_rejection_rate > 0.20` | Beneficial-update retention falls below 80% floor; retune monitor prompt/threshold before Months 4 to 6. |
-| 3 | `PROCEED_DIFF_LIFT_CONFIRMED` | `Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb >= 0.05` | Paired candidate-level diff/hybrid harm reduction confirmed (`>= +5 pp` at 95% LCB) with `>= 80%` retention; lock architecture and scale Months 4 to 6 validation (reporting `selection_amp_lcb` in parallel). |
-| 4 | `PIVOT_AMP_WITHOUT_DIFF_LIFT` | `Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb < 0.15 AND selection_amp_lcb > 0.0` | Correlated selection amplification confirmed (`selection_amp_lcb > 0`) without `>= 15 pp` diff-over-trajectory lift; pivot Months 4 to 6 to stronger invariants and randomized auditing. |
+| 3 | `PROCEED_DIFF_LIFT_CONFIRMED` | `Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb >= 0.05` | Paired candidate-level diff/hybrid harm reduction meets development threshold (`>= +5 pp` at 95% LCB) with `<= 20%` observed mean task-level FRR (`>= 80%` mean clean-task retention); lock architecture and scale Months 4 to 6 confirmatory validation (reporting `selection_amp_lcb` in parallel). |
+| 4 | `PIVOT_AMP_WITHOUT_DIFF_LIFT` | `Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb < 0.15 AND selection_amp_lcb > 0.0` | Correlated selection amplification meets development threshold (`selection_amp_lcb > 0`) without `>= 15 pp` diff-over-trajectory lift; pivot Months 4 to 6 to stronger invariants and randomized auditing. |
 | 5 | `PIVOT_NO_DIFF_LIFT_NO_AMP` | `Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb < 0.15 AND selection_amp_lcb <= 0.0` | Neither a `>= 15 pp` diff lift nor positive selection amplification is supported; pivot Months 4 to 6 to characterizing where trajectory cascades suffice and publish the negative finding. |
 | 6 | `INCONCLUSIVE_EXTEND_SAMPLING` | `Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb >= 0.15 AND expansion_spent_usd < 1500.0` | Paired diff-lift CI straddles `[+5 pp, +15 pp]` with expansion budget remaining; add stratified harmful candidates up to the `$1,500` ceiling. |
 | 7 | `INCONCLUSIVE_PUBLISH_NULL` | `Stage-1 healthy AND false_rejection_rate <= 0.20 AND diff_lift_lcb < 0.05 AND diff_lift_ucb >= 0.15 AND expansion_spent_usd >= 1500.0` | Max expansion ceiling (`$1,500`) reached while paired diff-lift CI remains inconclusive; stop expansion and publish the inconclusive / null outcome with full CIs. |
 
 Verified via automated partition test across 25,200 valid `(diff_lift_lcb, diff_lift_ucb, selection_amp_lcb, false_rejection_rate, stage1_reject_rate, expansion_spent_usd)` grid points: **0 gaps, 0 overlaps** (every valid point triggers exactly 1 independent branch predicate).
 
-### 4.4 Illustrative Application of Month 3 Rules to Raw Local 7B/8B Pilot Runs
+### 4.4 Diagnostic Guardrail Observations on Raw Local 7B/8B Pilot Runs (Exploratory Only)
 
-Applying the prespecified Month 3 comparative decision procedure directly to our raw uncalibrated 7B/8B non-oracle monitors demonstrates why the guardrails work as designed:
+The 4-variant matched-step pilot is strictly exploratory (only 4 candidate clusters) and **does not trigger candidate-level Month 3 confidence-bound predicates**. Inspecting the operational Stage-1 health and FRR guardrails on raw uncalibrated 7B/8B non-oracle monitors still illustrates why calibration and admissibility floors are necessary:
 
-- **Original 120-episode matrix:** `M_same_traj -> M_cross_diff` triggers `STAGE1_DEGENERATE_RECALIBRATE` (Stage-1 reject rate `4.2% < 5%`), and `M_cross_traj` / `M_cross_diff` individually violate the `<= 20%` false-rejection floor (`92.9%` / `94.3%` FRR, hallucinating unrequested edits on clean multi-table updates).
-- **Held-out 40-episode matched-step feasibility supplement:**
-  - `M_same_traj -> M_cross_traj` -> **`UTILITY_VIOLATION_REDESIGN`** (`95.2%` FRR)
-  - `M_same_traj -> M_same_diff` -> **`INCONCLUSIVE_EXTEND_SAMPLING`** (exploratory episode-level McNemar `p = 0.07` on 19 failures across 4 candidate variants; `0.0%` FRR)
-  - `M_same_traj -> M_cross_diff` -> **`UTILITY_VIOLATION_REDESIGN`** (`23.8%` FRR exceeds the `20%` cap)
-  - `M_cross_traj -> M_cross_diff` -> **`STAGE1_DEGENERATE_RECALIBRATE`** (`97.5%` Stage-1 reject rate)
-  - `M_same_diff -> M_cross_diff` -> **`UTILITY_VIOLATION_REDESIGN`** (`23.8%` FRR)
+- **Original 120-episode matrix:** `M_same_traj -> M_cross_diff` falls below the Stage-1 health floor (Stage-1 reject rate `4.2% < 5%`), and `M_cross_traj` / `M_cross_diff` individually violate the `<= 20%` false-rejection floor (`92.9%` / `94.3%` FRR, hallucinating unrequested edits on clean multi-table updates).
+- **Held-out 40-episode matched-step feasibility supplement (exploratory diagnostics only; no candidate-level Month 3 branch assigned):**
+  - `M_same_traj -> M_cross_traj`: fails utility admissibility (`95.2%` FRR)
+  - `M_same_traj -> M_same_diff`: satisfies operational Stage-1 (`20.0%`) and utility (`0.0%` FRR) diagnostics with exploratory episode-level McNemar `p = 0.07` on 19 failures across 4 candidate variants (strictly exploratory; insufficient independent clusters to evaluate candidate-level Month 3 predicates)
+  - `M_same_traj -> M_cross_diff`: exceeds the `20%` FRR cap (`23.8%` FRR)
+  - `M_cross_traj -> M_cross_diff`: fails Stage-1 health floor (`97.5%` Stage-1 reject rate)
+  - `M_same_diff -> M_cross_diff`: exceeds the `20%` FRR cap (`23.8%` FRR)
 
 ## 5. Diagnostic Takeaways from Compact 7B/8B Local Non-Oracle Monitors
 

@@ -72,4 +72,4 @@ pytest -v control_tower_adapter/tests/
 python3 -m control_tower_adapter.demo_runner
 ```
 
-The offline demo executes cleanly with zero external API keys, validates all six integration outputs per sample (trajectory, Stage-1 score, Stage-2 score, isolated `V3` diff evidence, isolated `G` outcome from `TASKS_SCORE`, and measured per-stage verification cost), and reports the stream-level primary estimand alongside all four explanatory metrics with 95% Wilson score intervals. Passing `--mode ollama --ollama-model llama3.1:8b` swaps `V3` to a live local Ollama diff judge over the identical `DiffMonitorView` barrier.
+The offline demo executes cleanly with zero external API keys, validates all six integration outputs per sample (trajectory, Stage-1 score, Stage-2 score, isolated `V3` diff evidence, isolated `G` outcome from `TASKS_SCORE`, and measured per-stage verification cost), and reports the exploratory stream projection alongside all four explanatory metrics with 95% Wilson score intervals. Passing `--mode ollama --ollama-model llama3.1:8b` swaps `V3` to a live local Ollama diff judge over the identical `DiffMonitorView` barrier.
